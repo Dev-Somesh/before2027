@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before 2027 — A Private Year-End Diary</title>
+  <meta name="description" content="A private, 3D book-style year-end reflection diary. Write in your browser, then print or download your copy. Nothing is stored online.">
+  <meta property="og:title" content="Before 2027 — A Quiet Conversation With Myself">
+  <meta property="og:description" content="Ten honest year-end reflection questions in a private 3D diary. Fill it out, print, or download — nothing is ever saved or sent anywhere.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Before 2027">
+  <meta name="twitter:description" content="A private end-of-year reflection diary. Nothing you write is stored.">
+  <meta name="theme-color" content="#796631">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23f6f2eb' width='64' height='64' rx='10'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23796631' stroke-width='2'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='30' fill='%23796631' font-family='Georgia,serif'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" id="main-stylesheet">
+</head>
+<body>
+  <main class="stage">
+    <p class="eyebrow-live no-print" data-name-subtitle>A quiet conversation with myself</p>
+
+    <div class="scene" id="scene">
+      <div class="book-shell" id="book-shell">
+        <div class="book" id="book" aria-label="Before 2027 interactive diary"></div>
+      </div>
+
+      <button type="button" class="edge-nav edge-prev no-print" id="edge-prev" aria-label="Previous page" disabled>
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button type="button" class="edge-nav edge-next no-print" id="edge-next" aria-label="Next page">
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+
+    <p class="drag-hint no-print" id="drag-hint">Click Open or drag the corner of the cover to turn pages</p>
+
+    <nav class="toolbar no-print" aria-label="Diary controls">
+      <button type="button" id="open-btn" class="solid">Open the diary</button>
+
+      <div class="menu-anchor" id="toc-anchor" hidden>
+        <button type="button" id="toc-btn" aria-expanded="false" aria-controls="toc-panel">Contents</button>
+        <div class="popover toc-panel" id="toc-panel" hidden>
+          <div class="popover-head">
+            <span>Contents</span>
+            <span class="toc-count" id="toc-count">0 / 10</span>
+          </div>
+          <ul class="toc-list" id="toc-list"></ul>
+          <div class="popover-foot">
+            <button type="button" class="danger-link" id="clear-btn">Clear all answers</button>
+            <div class="confirm-row" id="clear-confirm" hidden>
+              <span>Erase everything?</span>
+              <button type="button" class="confirm-yes" id="clear-yes">Erase</button>
+              <button type="button" class="confirm-no" id="clear-no">Keep</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="prev" disabled>Previous</button>
+      <p class="pager" id="pager" aria-live="polite">Front cover</p>
+      <button type="button" id="next">Next</button>
+      <button type="button" id="close-btn" class="ghost" hidden>Close</button>
+
+      <span class="tool-gap" aria-hidden="true"></span>
+
+      <div class="menu-anchor">
+        <button type="button" id="style-btn" aria-expanded="false" aria-controls="style-panel">Style</button>
+        <div class="popover style-panel" id="style-panel" hidden>
+          <div class="popover-head">
+            <span>Writing &amp; View</span>
+            <button type="button" class="reset-style-btn" id="reset-style">Reset</button>
+          </div>
+
+          <div class="style-group">
+            <label class="style-label" for="style-name-input">Name inside diary (optional)</label>
+            <input type="text" id="style-name-input" class="style-name-input" placeholder="Leave blank for “Me”" maxlength="40" autocomplete="off">
+          </div>
+
+          <div class="style-group">
+            <span class="style-label">Cover photo (optional)</span>
+            <div class="stepper-row">
+              <label class="step-btn file-btn" for="cover-img-input">Choose photo</label>
+              <input type="file" id="cover-img-input" accept="image/*" hidden>
+              <button type="button" class="step-btn" id="cover-img-remove" hidden>Remove</button>
+            </div>
+          </div>
+
+          <div class="style-group">
+            <span class="style-label">Font</span>
+            <div class="chip-row" id="font-chips">
+              <button type="button" class="chip is-active" data-font="hand" style="font-family:'Caveat',cursive;font-size:16px">Hand</button>
+              <button type="button" class="chip" data-font="serif" style="font-family:'Cormorant Garamond',serif;font-size:15px">Serif</button>
+              <button type="button" class="chip" data-font="clean" style="font-family:'DM Sans',sans-serif;font-size:12px">Clean</button>
+              <button type="button" class="chip" data-font="mono" style="font-family:'Courier Prime',monospace;font-size:11.5px">Type</button>
+            </div>
+          </div>
+
+          <div class="style-group">
+            <span class="style-label">Ink color</span>
+            <div class="swatch-row" id="ink-swatches">
+              <button type="button" class="swatch is-active" data-ink="#171717" aria-label="Black ink" title="Black ink" style="--sw:#171717"></button>
+              <button type="button" class="swatch" data-ink="#5a4424" aria-label="Warm sepia ink" title="Warm sepia" style="--sw:#5a4424"></button>
+              <button type="button" class="swatch" data-ink="#796631" aria-label="Antique gold ink" title="Antique gold" style="--sw:#796631"></button>
+              <button type="button" class="swatch" data-ink="#1f3a5c" aria-label="Deep navy ink" title="Deep navy" style="--sw:#1f3a5c"></button>
+              <button type="button" class="swatch" data-ink="#2c4c3b" aria-label="Forest green ink" title="Forest green" style="--sw:#2c4c3b"></button>
+              <button type="button" class="swatch" data-ink="#5b2c43" aria-label="Plum ink" title="Plum" style="--sw:#5b2c43"></button>
+            </div>
+          </div>
+
+          <div class="style-group">
+            <span class="style-label">Highlight</span>
+            <div class="swatch-row" id="hl-swatches">
+              <button type="button" class="swatch swatch-none is-active" data-hl="transparent" aria-label="No highlight" title="None"></button>
+              <button type="button" class="swatch" data-hl="#fff6c7" aria-label="Butter highlight" title="Butter" style="--sw:#f7e48b"></button>
+              <button type="button" class="swatch" data-hl="#fce4d8" aria-label="Peach highlight" title="Peach" style="--sw:#ebb39a"></button>
+              <button type="button" class="swatch" data-hl="#e6f2e2" aria-label="Sage highlight" title="Sage" style="--sw:#b8d7ae"></button>
+              <button type="button" class="swatch" data-hl="#e4f0fa" aria-label="Sky highlight" title="Sky" style="--sw:#a9cde8"></button>
+            </div>
+          </div>
+
+          <div class="style-group">
+            <div class="style-label-row">
+              <span class="style-label">Text size</span>
+              <span class="style-val" id="text-size-val">23px</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" id="text-smaller" aria-label="Decrease text size">A−</button>
+              <button type="button" class="step-btn" id="text-reset" aria-label="Reset text size">Default</button>
+              <button type="button" class="step-btn" id="text-larger" aria-label="Increase text size">A+</button>
+            </div>
+          </div>
+
+          <div class="style-group style-divider">
+            <div class="style-label-row">
+              <span class="style-label">Page turn sound</span>
+              <button type="button" class="step-btn sound-toggle is-active" id="sound-toggle" aria-pressed="true">🔊 On</button>
+            </div>
+          </div>
+
+          <div class="style-group style-divider">
+            <div class="style-label-row">
+              <span class="style-label">Book size &amp; fit</span>
+              <span class="style-val" id="zoom-val">100%</span>
+            </div>
+            <div class="stepper-row">
+              <button type="button" class="step-btn" id="zoom-out" aria-label="Decrease book size">−</button>
+              <button type="button" class="step-btn is-active" id="fit-btn" aria-pressed="true">Fit</button>
+              <button type="button" class="step-btn" id="wide-btn" aria-pressed="false">Large</button>
+              <button type="button" class="step-btn" id="zoom-in" aria-label="Increase book size">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="fit-quick-btn" aria-pressed="false" title="Toggle wider screen fit for tablets">Large</button>
+      <button type="button" id="fullscreen-btn" aria-pressed="false" title="Toggle fullscreen">⛶ Full</button>
+
+      <button type="button" id="toolbar-clear-btn" class="danger-pill" title="Clear all saved answers on this device">Clear</button>
+      <button type="button" id="print-btn">Print</button>
+
+      <div class="menu-anchor">
+        <button type="button" id="download-btn" class="solid" aria-expanded="false" aria-controls="download-panel">Download</button>
+        <div class="popover download-panel" id="download-panel" hidden>
+          <button type="button" id="dl-html" class="menu-item">
+            <strong>Printable Diary (.html)</strong>
+            <span>Styled copy you can reopen or print</span>
+          </button>
+          <button type="button" id="dl-txt" class="menu-item">
+            <strong>Plain Text (.txt)</strong>
+            <span>Simple notes copy for any device</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="progress-wrap no-print" id="progress-wrap" hidden>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <span class="progress-label" id="progress-label">0 of 10 reflections answered</span>
+      <span class="save-badge" id="save-badge" aria-live="polite">Saved on this device</span>
+    </div>
+
+    <p class="privacy no-print">Auto-saved privately in this browser on your device only — nothing is ever sent to a server. Click <strong>Clear</strong> or clear browser storage anytime to start blank.</p>
+    <p class="toast no-print" id="toast" role="status" aria-live="polite" hidden></p>
+  </main>
+
+  <!-- Optional first-time Name Prompt -->
+  <div class="name-modal no-print" id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title" hidden>
+    <div class="focus-backdrop" id="name-backdrop"></div>
+    <div class="name-card">
+      <p class="focus-kicker">Welcome</p>
+      <h2 class="name-title" id="name-modal-title">Would you like to write your name inside?</h2>
+      <p class="name-sub">Completely optional — it personalizes your letter, cover, and downloaded copy. Saved only in this browser on your device, never online.</p>
+      <input type="text" id="name-input" class="name-input" placeholder="Your name (optional)" maxlength="40" autocomplete="off">
+      <div class="name-actions">
+        <button type="button" class="name-skip" id="name-skip">Skip</button>
+        <button type="button" class="name-go" id="name-go">Open my diary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-screen distraction-free Focus Writing Sheet -->
+  <div class="focus-modal no-print" id="focus-modal" role="dialog" aria-modal="true" aria-labelledby="focus-title" hidden>
+    <div class="focus-backdrop" id="focus-backdrop"></div>
+    <div class="focus-sheet">
+      <div class="focus-header">
+        <div>
+          <p class="focus-kicker" id="focus-kicker">Reflection</p>
+          <h2 class="focus-title" id="focus-title"></h2>
+        </div>
+        <button type="button" class="focus-close" id="focus-close" aria-label="Close expanded editor">Done</button>
+      </div>
+      <div class="focus-prompts" id="focus-prompts"></div>
+      <div id="focus-textarea" class="focus-textarea" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Write as much as you need — select any words and right-click (or long-press) to highlight..." spellcheck="true"></div>
+      <div class="focus-footer">
+        <span id="focus-stats">0 words</span>
+        <span class="focus-note">Auto-saved on this device · Prints without clipping</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Selection Highlighter Menu (right-click on desktop / long-press on touch) -->
+  <div class="hl-menu no-print" id="hl-menu" role="toolbar" aria-label="Highlight selected text" hidden>
+    <span class="hl-menu-label">Highlight</span>
+    <button type="button" class="hl-btn" data-mark="#fff2a6" aria-label="Highlight butter yellow" title="Butter" style="--mk:#fff2a6"></button>
+    <button type="button" class="hl-btn" data-mark="#fbd8c8" aria-label="Highlight peach" title="Peach" style="--mk:#fbd8c8"></button>
+    <button type="button" class="hl-btn" data-mark="#d6ebd0" aria-label="Highlight sage green" title="Sage" style="--mk:#d6ebd0"></button>
+    <button type="button" class="hl-btn" data-mark="#d1e6f7" aria-label="Highlight sky blue" title="Sky" style="--mk:#d1e6f7"></button>
+    <button type="button" class="hl-btn hl-clear" data-mark="clear" aria-label="Remove highlight" title="Remove highlight">✕</button>
+  </div>
+
+  <!-- Confirmation Modal for Clear All / Start Blank -->
+  <div class="name-modal no-print" id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title" hidden>
+    <div class="focus-backdrop" id="clear-backdrop"></div>
+    <div class="name-card">
+      <p class="focus-kicker">Start Blank</p>
+      <h2 class="name-title" id="clear-modal-title">Clear all saved answers?</h2>
+      <p class="name-sub">This erases everything saved in this browser on your device — your answers, mood, commitments, and name. Download or print first if you want a backup.</p>
+      <div class="name-actions">
+        <button type="button" class="name-skip" id="clear-modal-cancel">Keep my diary</button>
+        <button type="button" class="name-danger" id="clear-modal-confirm">Erase everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="flat" id="flat"></div>
+
+  <noscript>
+    <p class="privacy">This diary needs JavaScript to turn pages. Nothing would be stored either way.</p>
+  </noscript>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
