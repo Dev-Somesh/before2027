@@ -1,0 +1,22 @@
+[build]
+  publish = "."
+  command = ""
+
+# Serve real files directly (including google7423e146e271a383.html, styles.css, app.js).
+# Fall back to index.html only for unknown routes so users never hit a blank/404 page.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  force = false
+
+[[headers]]
+  for = "/google7423e146e271a383.html"
+  [headers.values]
+    Content-Type = "text/html; charset=utf-8"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

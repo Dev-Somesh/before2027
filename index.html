@@ -17,6 +17,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" id="main-stylesheet">
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zwwysf1x1g");
+  </script>
 </head>
 <body>
   <main class="stage">
@@ -76,7 +83,7 @@
 
           <div class="style-group">
             <label class="style-label" for="style-name-input">Name inside diary (optional)</label>
-            <input type="text" id="style-name-input" class="style-name-input" placeholder="Leave blank for “Me”" maxlength="40" autocomplete="off">
+            <input type="text" id="style-name-input" class="style-name-input" data-clarity-mask="true" placeholder="Leave blank for “Me”" maxlength="40" autocomplete="off">
           </div>
 
           <div class="style-group">
@@ -184,7 +191,7 @@
       <span class="save-badge" id="save-badge" aria-live="polite">Saved on this device</span>
     </div>
 
-    <p class="privacy no-print">Auto-saved privately in this browser on your device only — nothing is ever sent to a server. Click <strong>Clear</strong> or clear browser storage anytime to start blank.</p>
+    <p class="privacy no-print">Your writing auto-saves only in this browser on your device — never stored on our servers. Anonymous visit analytics (with diary text masked) help improve the page. Click <strong>Clear</strong> anytime to start blank.</p>
     <p class="toast no-print" id="toast" role="status" aria-live="polite" hidden></p>
   </main>
 
@@ -195,7 +202,7 @@
       <p class="focus-kicker">Welcome</p>
       <h2 class="name-title" id="name-modal-title">Would you like to write your name inside?</h2>
       <p class="name-sub">Completely optional — it personalizes your letter, cover, and downloaded copy. Saved only in this browser on your device, never online.</p>
-      <input type="text" id="name-input" class="name-input" placeholder="Your name (optional)" maxlength="40" autocomplete="off">
+      <input type="text" id="name-input" class="name-input" data-clarity-mask="true" placeholder="Your name (optional)" maxlength="40" autocomplete="off">
       <div class="name-actions">
         <button type="button" class="name-skip" id="name-skip">Skip</button>
         <button type="button" class="name-go" id="name-go">Open my diary</button>
@@ -215,7 +222,7 @@
         <button type="button" class="focus-close" id="focus-close" aria-label="Close expanded editor">Done</button>
       </div>
       <div class="focus-prompts" id="focus-prompts"></div>
-      <div id="focus-textarea" class="focus-textarea" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Write as much as you need — select any words and right-click (or long-press) to highlight..." spellcheck="true"></div>
+      <div id="focus-textarea" class="focus-textarea" contenteditable="true" role="textbox" aria-multiline="true" data-clarity-mask="true" data-placeholder="Write as much as you need — select any words and right-click (or long-press) to highlight..." spellcheck="true"></div>
       <div class="focus-footer">
         <span id="focus-stats">0 words</span>
         <span class="focus-note">Auto-saved on this device · Prints without clipping</span>
@@ -247,7 +254,7 @@
     </div>
   </div>
 
-  <div class="flat" id="flat"></div>
+  <div class="flat" id="flat" data-clarity-mask="true"></div>
 
   <noscript>
     <p class="privacy">This diary needs JavaScript to turn pages. Nothing would be stored either way.</p>

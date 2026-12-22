@@ -439,6 +439,7 @@ function answerEdit(field, label, compact) {
         aria-multiline="true"
         data-field="${field}"
         data-no-flip="true"
+        data-clarity-mask="true"
         data-placeholder="${escapeHtml(placeholder)}"
         aria-label="${escapeHtml(label)}"
         spellcheck="true"
@@ -461,7 +462,7 @@ function answerRead(field, label, compact) {
 function leafBody(page, mode) {
   if (page.kind === "cover") {
     return `
-      <div class="cover-board">
+      <div class="cover-board" data-clarity-mask="true">
         <span class="cover-spine-band" aria-hidden="true"></span>
         <span class="cover-ribbon-mark" aria-hidden="true"></span>
         <div class="cover-frame">
@@ -512,7 +513,7 @@ function leafBody(page, mode) {
 
   if (page.kind === "letter") {
     const mood = mode === "edit"
-      ? `<label class="moodline"><strong>Mood:</strong> <input data-field="mood" data-no-flip="true" aria-label="Mood" placeholder="how do you feel?" autocomplete="off"></label>`
+      ? `<label class="moodline"><strong>Mood:</strong> <input data-field="mood" data-no-flip="true" data-clarity-mask="true" aria-label="Mood" placeholder="how do you feel?" autocomplete="off"></label>`
       : `<span class="moodline"><strong>Mood:</strong> <span class="hand inline">${escapeHtml(state.mood || "") || "&nbsp;"}</span></span>`;
     const dearName = prefs.name ? escapeHtml(prefs.name) : "Me";
     return `
