@@ -192,6 +192,26 @@
     </div>
 
     <p class="privacy no-print">Your writing auto-saves only in this browser on your device — never stored on our servers. Anonymous visit analytics (with diary text masked) help improve the page. Click <strong>Clear</strong> anytime to start blank.</p>
+    <footer class="site-footer no-print" aria-label="Developer details and policies">
+      <div class="footer-row">
+        <span>Built by <strong>Somesh Bhardwaj</strong></span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="https://someshbhardwaj.dev/" target="_blank" rel="noopener noreferrer">Portfolio</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/Dev-Somesh" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/ersomeshbhardwaj/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a>
+      </div>
+      <div class="footer-row footer-policies">
+        <button type="button" class="footer-link-btn" data-policy="privacy">Privacy Policy</button>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <button type="button" class="footer-link-btn" data-policy="terms">Terms</button>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/Dev-Somesh/before2027/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </footer>
     <p class="toast no-print" id="toast" role="status" aria-live="polite" hidden></p>
   </main>
 
@@ -250,6 +270,46 @@
       <div class="name-actions">
         <button type="button" class="name-skip" id="clear-modal-cancel">Keep my diary</button>
         <button type="button" class="name-danger" id="clear-modal-confirm">Erase everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy & Terms Policy Modal -->
+  <div class="name-modal no-print" id="policy-modal" role="dialog" aria-modal="true" aria-labelledby="policy-title" hidden>
+    <div class="focus-backdrop" id="policy-backdrop"></div>
+    <div class="policy-card">
+      <div class="focus-header">
+        <div>
+          <p class="focus-kicker" id="policy-kicker">Policies</p>
+          <h2 class="name-title" id="policy-title">Privacy Policy</h2>
+        </div>
+        <button type="button" class="focus-close" id="policy-close" aria-label="Close policy dialog">Close</button>
+      </div>
+      <div class="policy-tabs" role="tablist">
+        <button type="button" class="policy-tab is-active" role="tab" data-policy-tab="privacy" aria-selected="true">Privacy Policy</button>
+        <button type="button" class="policy-tab" role="tab" data-policy-tab="terms" aria-selected="false">Terms of Use</button>
+      </div>
+      <div class="policy-body" id="policy-body-privacy">
+        <h3>Local-Only Storage</h3>
+        <p>Everything you write in <strong>Before 2027</strong> — your reflection answers, mood, inline highlights, optional name, custom cover photo, and writing style preferences — is auto-saved strictly in your own browser’s <code>localStorage</code> on your device. It is never uploaded to or stored on any server.</p>
+        <h3>Deleting Your Data</h3>
+        <p>You can erase all saved content at any time by clicking <strong>Clear</strong> in the toolbar (and confirming <em>Erase everything</em>), or by clearing your browser’s site data/cache for this page.</p>
+        <h3>Analytics &amp; Privacy Masking</h3>
+        <p>This site uses <strong>Microsoft Clarity</strong> to understand anonymous visit and interaction patterns (such as page views and navigation). All personal writing areas, inputs, name fields, printable output, and cover photos are explicitly marked with <code>data-clarity-mask="true"</code> so your private diary text and photos are masked from session recordings.</p>
+        <h3>Fonts &amp; Libraries</h3>
+        <p>Google Fonts and the <code>StPageFlip</code> page-turn library are loaded from public CDNs to render the diary experience.</p>
+        <h3>Contact</h3>
+        <p>Questions about privacy? Reach Somesh Bhardwaj at <a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a>.</p>
+      </div>
+      <div class="policy-body" id="policy-body-terms" hidden>
+        <h3>Free &amp; Open Source</h3>
+        <p><strong>Before 2027</strong> is a free, open-source year-end reflection diary released under the <a href="https://github.com/Dev-Somesh/before2027/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> by Somesh Bhardwaj.</p>
+        <h3>Keep Your Own Backups</h3>
+        <p>Because your diary is stored only in your browser’s local storage, clearing browser data, switching devices, or using incognito mode may remove it. Use <strong>Print / PDF</strong> or <strong>Download</strong> anytime to save a permanent copy to your device.</p>
+        <h3>Provided “As Is”</h3>
+        <p>The app is provided as-is without warranties of any kind. It is a self-reflection journal, not a substitute for professional mental health, medical, or legal advice.</p>
+        <h3>Contact</h3>
+        <p>Developer: Somesh Bhardwaj · <a href="https://someshbhardwaj.dev/" target="_blank" rel="noopener noreferrer">someshbhardwaj.dev</a> · <a href="mailto:hello@someshbhardwaj.dev">hello@someshbhardwaj.dev</a></p>
       </div>
     </div>
   </div>

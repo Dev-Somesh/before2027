@@ -357,6 +357,13 @@ const clearModalConfirm = document.getElementById("clear-modal-confirm");
 const saveBadge = document.getElementById("save-badge");
 const hlMenu = document.getElementById("hl-menu");
 
+const policyModal = document.getElementById("policy-modal");
+const policyBackdrop = document.getElementById("policy-backdrop");
+const policyClose = document.getElementById("policy-close");
+const policyTitle = document.getElementById("policy-title");
+const policyBodyPrivacy = document.getElementById("policy-body-privacy");
+const policyBodyTerms = document.getElementById("policy-body-terms");
+
 const mobileQuery = window.matchMedia("(max-width: 860px)");
 
 let pageFlip = null;
@@ -1778,6 +1785,28 @@ clearModalCancel.addEventListener("click", () => { clearModal.hidden = true; });
 clearBackdrop.addEventListener("click", () => { clearModal.hidden = true; });
 clearModalConfirm.addEventListener("click", clearAllAnswers);
 
+function openPolicyModal(tab) {
+  const showTerms = tab === "terms";
+  policyTitle.textContent = showTerms ? "Terms of Use" : "Privacy Policy";
+  policyBodyPrivacy.hidden = showTerms;
+  policyBodyTerms.hidden = !showTerms;
+  policyModal.querySelectorAll("[data-policy-tab]").forEach((btn) => {
+    const active = btn.dataset.policyTab === (showTerms ? "terms" : "privacy");
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  policyModal.hidden = false;
+}
+
+document.querySelectorAll("[data-policy]").forEach((btn) => {
+  btn.addEventListener("click", () => openPolicyModal(btn.dataset.policy));
+});
+policyModal.querySelectorAll("[data-policy-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => openPolicyModal(btn.dataset.policyTab));
+});
+policyClose.addEventListener("click", () => { policyModal.hidden = true; });
+policyBackdrop.addEventListener("click", () => { policyModal.hidden = true; });
+
 document.addEventListener("contextmenu", (event) => {
   const ed = event.target.closest && event.target.closest('[contenteditable="true"]');
   if (!ed) return;
@@ -1839,6 +1868,7 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    if (!policyModal.hidden) { policyModal.hidden = true; return; }
     if (!hlMenu.hidden) { hideHighlightMenu(); return; }
     if (!clearModal.hidden) { clearModal.hidden = true; return; }
     if (!nameModal.hidden) { finishNamePrompt(false); return; }
@@ -1856,7 +1886,7 @@ document.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (!clearModal.hidden || !nameModal.hidden || !focusModal.hidden) return;
+  if (!policyModal.hidden || !clearModal.hidden || !nameModal.hidden || !focusModal.hidden) return;
   if (event.target.closest('textarea, input, [contenteditable="true"]')) return;
   if (event.key === "ArrowRight") flipNext();
   if (event.key === "ArrowLeft") flipPrev();
