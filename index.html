@@ -8,17 +8,21 @@
   <link rel="canonical" href="https://before2027.netlify.app/">
   <meta property="og:url" content="https://before2027.netlify.app/">
   <meta property="og:title" content="Before 2027 — A Quiet Conversation With Myself">
-  <meta property="og:description" content="Ten honest year-end reflection questions in a private 3D diary. Fill it out, print, or download — nothing is ever saved or sent anywhere.">
+  <meta property="og:description" content="Ten honest year-end reflection questions in a private 3D diary. Fill it out, print, or download — saved only on your device.">
+  <meta property="og:image" content="https://before2027.netlify.app/og-image.jpg">
   <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Before 2027">
-  <meta name="twitter:description" content="A private end-of-year reflection diary. Nothing you write is stored.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Before 2027 — Private Year-End Diary">
+  <meta name="twitter:description" content="A private 3D end-of-year reflection diary. Saved only on your device.">
+  <meta name="twitter:image" content="https://before2027.netlify.app/og-image.jpg">
   <meta name="theme-color" content="#796631">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23f6f2eb' width='64' height='64' rx='10'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23796631' stroke-width='2'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='30' fill='%23796631' font-family='Georgia,serif'%3EB%3C/text%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-512.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3" id="main-stylesheet">
+  <link rel="stylesheet" href="styles.css?v=5" id="main-stylesheet">
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -94,6 +98,14 @@
               <label class="step-btn file-btn" for="cover-img-input">Choose photo</label>
               <input type="file" id="cover-img-input" accept="image/*" hidden>
               <button type="button" class="step-btn" id="cover-img-remove" hidden>Remove</button>
+            </div>
+          </div>
+
+          <div class="style-group style-divider">
+            <span class="style-label">Reading theme</span>
+            <div class="stepper-row" id="theme-row">
+              <button type="button" class="step-btn is-active" data-theme="day" aria-pressed="true">☀ Day</button>
+              <button type="button" class="step-btn" data-theme="evening" aria-pressed="false">☾ Evening</button>
             </div>
           </div>
 
@@ -181,6 +193,21 @@
             <strong>Plain Text (.txt)</strong>
             <span>Simple notes copy for any device</span>
           </button>
+          <div class="menu-sep" aria-hidden="true"></div>
+          <button type="button" id="dl-json" class="menu-item">
+            <strong>Export Backup (.json)</strong>
+            <span>Save everything to restore on another device</span>
+          </button>
+          <button type="button" id="import-json-btn" class="menu-item">
+            <strong>Import Backup (.json)</strong>
+            <span>Restore a previously saved backup file</span>
+          </button>
+          <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+          <div class="menu-sep" aria-hidden="true"></div>
+          <button type="button" id="dl-ics" class="menu-item">
+            <strong>Dec 2027 Reminder (.ics)</strong>
+            <span>Add a 1-year calendar reminder</span>
+          </button>
         </div>
       </div>
     </nav>
@@ -247,7 +274,10 @@
       <div id="focus-textarea" class="focus-textarea" contenteditable="true" role="textbox" aria-multiline="true" data-clarity-mask="true" data-placeholder="Write as much as you need — select any words and right-click (or long-press) to highlight..." spellcheck="true"></div>
       <div class="focus-footer">
         <span id="focus-stats">0 words</span>
-        <span class="focus-note">Auto-saved on this device · Prints without clipping</span>
+        <div class="focus-footer-right">
+          <button type="button" class="mic-btn" id="mic-btn" aria-pressed="false" title="Dictate using your microphone">🎙 Speak</button>
+          <span class="focus-note">Auto-saved on this device</span>
+        </div>
       </div>
     </div>
   </div>
@@ -316,12 +346,34 @@
     </div>
   </div>
 
+  <!-- Print & PDF Preview Modal -->
+  <div class="name-modal no-print" id="print-modal" role="dialog" aria-modal="true" aria-labelledby="print-modal-title" hidden>
+    <div class="focus-backdrop" id="print-backdrop"></div>
+    <div class="print-card">
+      <div class="focus-header">
+        <div>
+          <p class="focus-kicker">Print &amp; PDF</p>
+          <h2 class="name-title" id="print-modal-title">Print Preview</h2>
+        </div>
+        <div class="print-head-actions">
+          <button type="button" class="name-skip" id="print-cancel">Cancel</button>
+          <button type="button" class="name-go" id="print-confirm">Print / Save as PDF</button>
+        </div>
+      </div>
+      <label class="print-opt">
+        <input type="checkbox" id="print-include-cover" checked>
+        <span>Include cover page (with your name &amp; custom cover photo)</span>
+      </label>
+      <div class="print-preview-scroll" id="print-preview-scroll"></div>
+    </div>
+  </div>
+
   <div class="flat" id="flat" data-clarity-mask="true"></div>
 
   <noscript>
     <p class="privacy">This diary needs JavaScript to turn pages. Nothing would be stored either way.</p>
   </noscript>
-  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="vendor/page-flip.browser.js"></script>
+  <script src="app.js?v=5" defer></script>
 </body>
 </html>

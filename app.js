@@ -137,7 +137,8 @@ const prefs = {
   wide: false,
   immersive: false,
   sound: true,
-  coverImage: ""
+  coverImage: "",
+  theme: "day"
 };
 
 let hasAskedName = false;
@@ -147,6 +148,9 @@ let audioCtx = null;
 let savedSelectionRange = null;
 let savedSelectionEditor = null;
 let selTimer = null;
+let recognition = null;
+let isListening = false;
+let includeCoverInPrint = true;
 
 const letter = [
   "It is late December, and the world outside feels like it is holding its breath before the turn of the year. I am writing this to you because, looking back, so much of 2026 was spent running — fulfilling deadlines, managing other people's expectations, and caring for everyone except yourself. It is time to stop the noise.",
@@ -159,84 +163,80 @@ const promises = [
   ["promise", "One promise I am making to myself starting tomorrow"]
 ];
 
-/* Hand-crafted antique brass & blown-glass Victorian hourglass (inline SVG) */
-const hourglass = `
-  <svg class="hourglass" viewBox="0 0 100 150" aria-hidden="true">
+/* Hand-crafted antique brass & blown-glass Victorian hourglass (unique gradient IDs per instance) */
+function makeHourglassSvg(prefix, small) {
+  const cap = `${prefix}-cap`;
+  const pil = `${prefix}-pil`;
+  const gls = `${prefix}-gls`;
+  const snd = `${prefix}-snd`;
+  return `
+  <svg class="hourglass${small ? " small" : ""}" viewBox="0 0 100 150" aria-hidden="true">
     <defs>
-      <linearGradient id="brassCap" x1="0%" y1="0%" x2="100%" y2="0%">
+      <linearGradient id="${cap}" x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stop-color="#53421c"/>
         <stop offset="22%" stop-color="#b49a5a"/>
         <stop offset="48%" stop-color="#e3cf94"/>
         <stop offset="76%" stop-color="#8b7338"/>
         <stop offset="100%" stop-color="#4e3e1a"/>
       </linearGradient>
-      <linearGradient id="brassPillar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <linearGradient id="${pil}" x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stop-color="#5b4921"/>
         <stop offset="45%" stop-color="#d7c183"/>
         <stop offset="100%" stop-color="#5c4920"/>
       </linearGradient>
-      <radialGradient id="glassTint" cx="35%" cy="30%" r="70%">
+      <radialGradient id="${gls}" cx="35%" cy="30%" r="70%">
         <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
         <stop offset="55%" stop-color="#f7f2e7" stop-opacity="0.32"/>
         <stop offset="100%" stop-color="#d8c8a8" stop-opacity="0.28"/>
       </radialGradient>
-      <linearGradient id="sandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="${snd}" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="#f0c79e"/>
         <stop offset="48%" stop-color="#d99b6a"/>
         <stop offset="100%" stop-color="#a86d42"/>
       </linearGradient>
     </defs>
 
-    <!-- Soft desk shadow -->
     <ellipse cx="50" cy="143" rx="34" ry="4" fill="rgba(78,62,26,0.16)"/>
 
-    <!-- Turned brass side pillars -->
-    <rect x="19" y="21" width="4.4" height="108" rx="1.6" fill="url(#brassPillar)"/>
-    <rect x="76.6" y="21" width="4.4" height="108" rx="1.6" fill="url(#brassPillar)"/>
-    <rect x="17.8" y="34" width="6.8" height="3.2" rx="1.4" fill="url(#brassCap)"/>
-    <rect x="75.4" y="34" width="6.8" height="3.2" rx="1.4" fill="url(#brassCap)"/>
-    <rect x="17.8" y="73" width="6.8" height="4" rx="1.8" fill="url(#brassCap)"/>
-    <rect x="75.4" y="73" width="6.8" height="4" rx="1.8" fill="url(#brassCap)"/>
-    <rect x="17.8" y="112" width="6.8" height="3.2" rx="1.4" fill="url(#brassCap)"/>
-    <rect x="75.4" y="112" width="6.8" height="3.2" rx="1.4" fill="url(#brassCap)"/>
+    <rect x="19" y="21" width="4.4" height="108" rx="1.6" fill="url(#${pil})"/>
+    <rect x="76.6" y="21" width="4.4" height="108" rx="1.6" fill="url(#${pil})"/>
+    <rect x="17.8" y="34" width="6.8" height="3.2" rx="1.4" fill="url(#${cap})"/>
+    <rect x="75.4" y="34" width="6.8" height="3.2" rx="1.4" fill="url(#${cap})"/>
+    <rect x="17.8" y="73" width="6.8" height="4" rx="1.8" fill="url(#${cap})"/>
+    <rect x="75.4" y="73" width="6.8" height="4" rx="1.8" fill="url(#${cap})"/>
+    <rect x="17.8" y="112" width="6.8" height="3.2" rx="1.4" fill="url(#${cap})"/>
+    <rect x="75.4" y="112" width="6.8" height="3.2" rx="1.4" fill="url(#${cap})"/>
 
-    <!-- Blown-glass bulbs -->
     <path d="M27 23 C27 48, 37 64, 47.6 74 L47.6 76 C37 86, 27 102, 27 127 L73 127 C73 102, 63 86, 52.4 76 L52.4 74 C63 64, 73 48, 73 23 Z"
-          fill="url(#glassTint)" stroke="#8b7646" stroke-width="1.4" stroke-opacity="0.72"/>
+          fill="url(#${gls})" stroke="#8b7646" stroke-width="1.4" stroke-opacity="0.72"/>
 
-    <!-- Upper bulb warm amber sand -->
-    <path d="M31 44 Q50 48 69 44 C64 57, 56 66, 50.8 73 L49.2 73 C44 66, 36 57, 31 44 Z" fill="url(#sandGrad)"/>
+    <path d="M31 44 Q50 48 69 44 C64 57, 56 66, 50.8 73 L49.2 73 C44 66, 36 57, 31 44 Z" fill="url(#${snd})"/>
     <ellipse cx="50" cy="44" rx="19" ry="2.6" fill="#ecc49d" opacity="0.88"/>
 
-    <!-- Fine falling sand stream -->
     <line x1="50" y1="73" x2="50" y2="115" stroke="#c98b5b" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
     <circle cx="50" cy="86" r="0.9" fill="#d99b6a"/>
     <circle cx="50.4" cy="96" r="0.8" fill="#c78757"/>
     <circle cx="49.7" cy="105" r="0.8" fill="#e5b98e"/>
 
-    <!-- Lower bulb sand mound -->
-    <path d="M28.5 126 C29 116, 40 109, 50 106 C60 109, 71 116, 71.5 126 Z" fill="url(#sandGrad)"/>
+    <path d="M28.5 126 C29 116, 40 109, 50 106 C60 109, 71 116, 71.5 126 Z" fill="url(#${snd})"/>
     <path d="M35 120 Q50 112 65 120" fill="none" stroke="#f2cfb0" stroke-width="1" opacity="0.5"/>
 
-    <!-- Delicate glass specular reflections -->
     <path d="M32 29 C32 45, 38 56, 44 64" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
     <path d="M32 121 C32 106, 38 94, 44 86" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
     <path d="M67 31 C67 42, 64 51, 59 58" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.38"/>
 
-    <!-- Center brass collar -->
-    <rect x="44" y="72.4" width="12" height="5.2" rx="2.2" fill="url(#brassCap)" stroke="#5b4921" stroke-width="0.6"/>
+    <rect x="44" y="72.4" width="12" height="5.2" rx="2.2" fill="url(#${cap})" stroke="#5b4921" stroke-width="0.6"/>
 
-    <!-- Turned antique brass top cap -->
-    <rect x="14" y="15" width="72" height="6.5" rx="3" fill="url(#brassCap)"/>
-    <rect x="11" y="10" width="78" height="6" rx="2.6" fill="url(#brassCap)"/>
-    <rect x="20" y="7" width="60" height="3.6" rx="1.8" fill="url(#brassCap)"/>
+    <rect x="14" y="15" width="72" height="6.5" rx="3" fill="url(#${cap})"/>
+    <rect x="11" y="10" width="78" height="6" rx="2.6" fill="url(#${cap})"/>
+    <rect x="20" y="7" width="60" height="3.6" rx="1.8" fill="url(#${cap})"/>
     <circle cx="50" cy="5.5" r="2.2" fill="#d9c282" stroke="#6c5827" stroke-width="0.6"/>
 
-    <!-- Turned antique brass bottom base -->
-    <rect x="14" y="128.5" width="72" height="6.5" rx="3" fill="url(#brassCap)"/>
-    <rect x="11" y="134" width="78" height="6" rx="2.6" fill="url(#brassCap)"/>
+    <rect x="14" y="128.5" width="72" height="6.5" rx="3" fill="url(#${cap})"/>
+    <rect x="11" y="134" width="78" height="6" rx="2.6" fill="url(#${cap})"/>
     <rect x="16" y="139.2" width="68" height="2.8" rx="1.4" fill="#635022"/>
   </svg>`;
+}
 
 const standaloneFallbackCss = `
   :root { --ink:#000; --ink-body:#171717; --ink-soft:#595248; --gold:#796631; --paper:#fff; --banner:#f6f2eb; --line:rgba(0,0,0,.26); --serif:"DM Sans",-apple-system,Segoe UI,sans-serif; --display:"Cormorant Garamond",Georgia,serif; --script:"Great Vibes","Segoe Script",cursive; --hand:"Caveat","Segoe Script",cursive; }
@@ -371,6 +371,20 @@ const policyClose = document.getElementById("policy-close");
 const policyTitle = document.getElementById("policy-title");
 const policyBodyPrivacy = document.getElementById("policy-body-privacy");
 const policyBodyTerms = document.getElementById("policy-body-terms");
+
+const themeRow = document.getElementById("theme-row");
+const dlJsonBtn = document.getElementById("dl-json");
+const importJsonBtn = document.getElementById("import-json-btn");
+const importJsonInput = document.getElementById("import-json-input");
+const dlIcsBtn = document.getElementById("dl-ics");
+const micBtn = document.getElementById("mic-btn");
+
+const printModal = document.getElementById("print-modal");
+const printBackdrop = document.getElementById("print-backdrop");
+const printCancel = document.getElementById("print-cancel");
+const printConfirm = document.getElementById("print-confirm");
+const printIncludeCover = document.getElementById("print-include-cover");
+const printPreviewScroll = document.getElementById("print-preview-scroll");
 
 const mobileQuery = window.matchMedia("(max-width: 860px)");
 
@@ -519,7 +533,7 @@ function leafBody(page, mode) {
         <span class="blob a"></span><span class="blob b"></span>
         <span class="blob c"></span><span class="blob d"></span>
       </div>
-      ${hourglass}
+      ${makeHourglassSvg(mode === "edit" ? "hg-book-t" : "hg-flat-t", false)}
       <p class="eyebrow">December 2026</p>
       <h1>Before 2027</h1>
       <p class="script" data-name-subtitle>${subtitle}</p>
@@ -565,12 +579,16 @@ function leafBody(page, mode) {
        <div class="close-actions">
          <button type="button" data-action="print" data-no-flip="true">Print / PDF</button>
          <button type="button" class="solid" data-action="download-html" data-no-flip="true">Download copy</button>
+       </div>
+       <div class="close-actions-secondary">
+         <button type="button" data-action="remind-ics" data-no-flip="true">📅 Remind me Dec 2027</button>
+         <button type="button" data-action="share" data-no-flip="true">↗ Share diary</button>
        </div>`
     : "";
 
   const signName = prefs.name ? escapeHtml(prefs.name) : "Me";
   return `
-    ${hourglass.replace('class="hourglass"', 'class="hourglass small"')}
+    ${makeHourglassSvg(mode === "edit" ? "hg-book-c" : "hg-flat-c", true)}
     <p class="script">See you in December 2027</p>
     <p class="close-sign" data-name-sign>— ${signName}</p>
     ${closeActions}`;
@@ -806,7 +824,8 @@ function saveToDeviceNow() {
         textSize: prefs.textSize,
         wide: prefs.wide,
         sound: prefs.sound,
-        coverImage: prefs.coverImage
+        coverImage: prefs.coverImage,
+        theme: prefs.theme
       },
       hasAskedName,
       lastPage: currentPage,
@@ -862,6 +881,9 @@ function loadFromDevice() {
       if (typeof data.prefs.coverImage === "string" && data.prefs.coverImage.startsWith("data:image/")) {
         prefs.coverImage = data.prefs.coverImage;
       }
+      if (data.prefs.theme === "evening" || data.prefs.theme === "day") {
+        prefs.theme = data.prefs.theme;
+      }
     }
     if (typeof data.hasAskedName === "boolean") hasAskedName = data.hasAskedName;
     if (typeof data.lastPage === "number" && data.lastPage >= 0 && data.lastPage < bookPages.length) {
@@ -897,6 +919,15 @@ function applyPrefs() {
 
   document.body.classList.toggle("is-wide", prefs.wide && !prefs.immersive);
   document.body.classList.toggle("is-immersive", prefs.immersive);
+  document.body.classList.toggle("theme-evening", prefs.theme === "evening");
+
+  if (themeRow) {
+    themeRow.querySelectorAll("[data-theme]").forEach((btn) => {
+      const active = btn.dataset.theme === prefs.theme;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  }
 
   // Sync UI controls
   textSizeVal.textContent = `${prefs.textSize}px`;
@@ -1260,8 +1291,10 @@ function bindPageInteractionGuards() {
       event.stopPropagation();
       if (actionBtn.dataset.action === "open") requestOpenDiary();
       if (actionBtn.dataset.action === "pick-cover") coverImgInput.click();
-      if (actionBtn.dataset.action === "print") { buildFlat(); window.print(); }
+      if (actionBtn.dataset.action === "print") openPrintPreview();
       if (actionBtn.dataset.action === "download-html") downloadHtmlDiary();
+      if (actionBtn.dataset.action === "remind-ics") downloadCalendarReminder();
+      if (actionBtn.dataset.action === "share") shareDiary();
       return;
     }
     const expandBtn = event.target.closest("[data-expand]");
@@ -1445,8 +1478,70 @@ function updateFocusStats() {
   focusStats.textContent = `${words} ${words === 1 ? "word" : "words"} · ${chars} chars`;
 }
 
+function stopDictation() {
+  if (recognition && isListening) {
+    try { recognition.stop(); } catch (_) {}
+  }
+  isListening = false;
+  if (micBtn) {
+    micBtn.classList.remove("is-listening");
+    micBtn.setAttribute("aria-pressed", "false");
+    micBtn.textContent = "🎙 Speak";
+  }
+}
+
+function toggleDictation() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast("Voice dictation is not supported in this browser (try Chrome or Edge).");
+    return;
+  }
+  if (isListening) {
+    stopDictation();
+    return;
+  }
+  try {
+    recognition = new SpeechRec();
+    recognition.lang = navigator.language || "en-US";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      isListening = true;
+      micBtn.classList.add("is-listening");
+      micBtn.setAttribute("aria-pressed", "true");
+      micBtn.textContent = "⏹ Stop";
+    };
+    recognition.onresult = (event) => {
+      let chunk = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) chunk += event.results[i][0].transcript;
+      }
+      if (!chunk.trim() || !activeFocusField) return;
+      const existing = focusTextarea.innerText.trimEnd();
+      const separator = existing && !existing.endsWith(" ") && !existing.endsWith("\n") ? " " : "";
+      focusTextarea.appendChild(document.createTextNode(separator + chunk.trim()));
+      state[activeFocusField] = focusTextarea.innerText.replace(/\n{3,}/g, "\n\n").trimEnd();
+      stateHtml[activeFocusField] = sanitizeAnswerHtml(focusTextarea.innerHTML);
+      bookEl.querySelectorAll(`[data-field="${activeFocusField}"]`).forEach(hydrateEditor);
+      updateFocusStats();
+      updateProgress();
+      scheduleSave();
+    };
+    recognition.onerror = () => {
+      stopDictation();
+      showToast("Microphone unavailable — check browser mic permission.");
+    };
+    recognition.onend = () => stopDictation();
+    recognition.start();
+  } catch (_) {
+    stopDictation();
+    showToast("Could not start voice dictation.");
+  }
+}
+
 function closeFocusEditor() {
   if (!activeFocusField) return;
+  stopDictation();
   const field = activeFocusField;
   state[field] = focusTextarea.innerText.replace(/\n{3,}/g, "\n\n").trimEnd();
   stateHtml[field] = sanitizeAnswerHtml(focusTextarea.innerHTML);
@@ -1464,8 +1559,176 @@ function closeFocusEditor() {
 
 /* ---------- Print & Download ---------- */
 
+function buildCoverFlatHtml() {
+  const bgStyle = prefs.coverImage
+    ? ` style="background-image:url('${prefs.coverImage.replace(/"/g, "&quot;")}')"`
+    : "";
+  const sub = prefs.name
+    ? `A quiet conversation with ${escapeHtml(prefs.name)}`
+    : "A quiet conversation with myself";
+  return `
+    <article class="leaf kind-cover">
+      <div class="cover-board${prefs.coverImage ? " has-cover-img" : ""}"${bgStyle}>
+        <span class="cover-spine-band" aria-hidden="true"></span>
+        <span class="cover-ribbon-mark" aria-hidden="true"></span>
+        <div class="cover-frame">
+          <span class="corner tl" aria-hidden="true"></span>
+          <span class="corner tr" aria-hidden="true"></span>
+          <span class="corner bl" aria-hidden="true"></span>
+          <span class="corner br" aria-hidden="true"></span>
+          <span class="cover-kicker">December 2026</span>
+          <h1 class="cover-title">Before<br>2027</h1>
+          <p class="cover-script">${sub}</p>
+          <span class="cover-rule" aria-hidden="true"></span>
+        </div>
+      </div>
+    </article>`;
+}
+
 function buildFlat() {
-  flat.innerHTML = printPages.map((page) => flatLeafHtml(page)).join("");
+  const coverHtml = includeCoverInPrint ? buildCoverFlatHtml() : "";
+  flat.innerHTML = coverHtml + printPages.map((page) => flatLeafHtml(page)).join("");
+}
+
+function openPrintPreview() {
+  closePopovers();
+  printIncludeCover.checked = includeCoverInPrint;
+  buildFlat();
+  printPreviewScroll.innerHTML = flat.innerHTML;
+  printModal.hidden = false;
+}
+
+/* ---------- Backup Export / Import (.json), .ics Reminder & Share ---------- */
+
+function exportJsonBackup() {
+  closePopovers();
+  const payload = {
+    app: "Before 2027",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    state,
+    stateHtml,
+    prefs: {
+      name: prefs.name,
+      font: prefs.font,
+      ink: prefs.ink,
+      hl: prefs.hl,
+      textSize: prefs.textSize,
+      wide: prefs.wide,
+      sound: prefs.sound,
+      coverImage: prefs.coverImage,
+      theme: prefs.theme
+    },
+    hasAskedName,
+    lastPage: currentPage
+  };
+  const filename = safeFileName("json").replace(/\.json$/, "-Backup.json");
+  triggerDownload(JSON.stringify(payload, null, 2), filename, "application/json;charset=utf-8");
+  showToast(`Exported ${filename}`);
+}
+
+function handleImportBackup(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || ""));
+      if (!data || typeof data !== "object" || (!data.state && !data.prefs)) {
+        showToast("That file doesn't look like a Before 2027 backup.");
+        return;
+      }
+      if (data.state && typeof data.state === "object") {
+        for (const key of fields) {
+          state[key] = typeof data.state[key] === "string" ? data.state[key] : "";
+        }
+      }
+      if (data.stateHtml && typeof data.stateHtml === "object") {
+        for (const key of fields) {
+          stateHtml[key] = typeof data.stateHtml[key] === "string" ? sanitizeAnswerHtml(data.stateHtml[key]) : "";
+        }
+      }
+      if (data.prefs && typeof data.prefs === "object") {
+        if (typeof data.prefs.name === "string") prefs.name = data.prefs.name.slice(0, 40);
+        if (typeof data.prefs.font === "string" && FONT_MAP[data.prefs.font]) prefs.font = data.prefs.font;
+        if (typeof data.prefs.ink === "string") prefs.ink = data.prefs.ink;
+        if (typeof data.prefs.hl === "string") prefs.hl = data.prefs.hl;
+        if (typeof data.prefs.textSize === "number") prefs.textSize = Math.max(17, Math.min(34, data.prefs.textSize));
+        if (typeof data.prefs.wide === "boolean") prefs.wide = data.prefs.wide;
+        if (typeof data.prefs.sound === "boolean") prefs.sound = data.prefs.sound;
+        if (data.prefs.theme === "evening" || data.prefs.theme === "day") prefs.theme = data.prefs.theme;
+        if (typeof data.prefs.coverImage === "string" && (data.prefs.coverImage === "" || data.prefs.coverImage.startsWith("data:image/"))) {
+          prefs.coverImage = data.prefs.coverImage;
+        }
+      }
+      hasAskedName = true;
+      bookEl.querySelectorAll("[data-field]").forEach(hydrateEditor);
+      applyName();
+      applyPrefs();
+      applyCoverImage();
+      updateProgress();
+      saveToDeviceNow();
+      if (typeof data.lastPage === "number" && data.lastPage >= 0 && data.lastPage < bookPages.length) {
+        goToPage(data.lastPage);
+      }
+      showToast("Backup restored to this device.");
+    } catch (_) {
+      showToast("Could not read that backup file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function downloadCalendarReminder() {
+  closePopovers();
+  const owner = prefs.name.trim() ? ` (${prefs.name.trim()})` : "";
+  const url = "https://before2027.netlify.app/";
+  const uid = `before2027-${Date.now()}@someshbhardwaj.dev`;
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Before 2027//Reflection Diary//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    "DTSTAMP:20261222T060000Z",
+    "DTSTART:20271222T090000",
+    "DTEND:20271222T100000",
+    `SUMMARY:Open your Before 2027 Diary${owner}`,
+    `DESCRIPTION:One year ago you sat down for a quiet conversation with yourself. Revisit your reflections and promises at ${url}`,
+    `URL:${url}`,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:Time to revisit your Before 2027 Diary",
+    "TRIGGER:-PT0M",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n");
+  triggerDownload(ics, "Before-2027-Reminder.ics", "text/calendar;charset=utf-8");
+  showToast("Saved Dec 2027 calendar reminder (.ics).");
+}
+
+async function shareDiary() {
+  const shareData = {
+    title: "Before 2027 — A Quiet Conversation With Myself",
+    text: "Ten honest year-end reflection questions in a private 3D diary. Saved only on your device.",
+    url: "https://before2027.netlify.app/"
+  };
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData);
+      return;
+    }
+  } catch (_) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(shareData.url);
+    showToast("Link copied — share it with someone you care about.");
+  } catch (_) {
+    showToast("Share URL: https://before2027.netlify.app/");
+  }
 }
 
 async function resolveCssForExport() {
@@ -1601,6 +1864,7 @@ function clearAllAnswers() {
   prefs.wide = false;
   prefs.sound = true;
   prefs.coverImage = "";
+  prefs.theme = "day";
   hasAskedName = false;
   try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
 
@@ -1798,11 +2062,39 @@ nameInput.addEventListener("keydown", (event) => {
   if (event.key === "Escape") { event.preventDefault(); finishNamePrompt(false); }
 });
 
-printBtn.addEventListener("click", () => {
-  closePopovers();
+printBtn.addEventListener("click", openPrintPreview);
+printCancel.addEventListener("click", () => { printModal.hidden = true; });
+printBackdrop.addEventListener("click", () => { printModal.hidden = true; });
+printIncludeCover.addEventListener("change", () => {
+  includeCoverInPrint = printIncludeCover.checked;
   buildFlat();
-  window.print();
+  printPreviewScroll.innerHTML = flat.innerHTML;
 });
+printConfirm.addEventListener("click", () => {
+  printModal.hidden = true;
+  buildFlat();
+  setTimeout(() => window.print(), 120);
+});
+
+if (themeRow) {
+  themeRow.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-theme]");
+    if (!btn) return;
+    prefs.theme = btn.dataset.theme === "evening" ? "evening" : "day";
+    applyPrefs();
+    scheduleSave();
+  });
+}
+
+dlJsonBtn.addEventListener("click", exportJsonBackup);
+importJsonBtn.addEventListener("click", () => { closePopovers(); importJsonInput.click(); });
+importJsonInput.addEventListener("change", () => {
+  const file = importJsonInput.files && importJsonInput.files[0];
+  if (file) handleImportBackup(file);
+  importJsonInput.value = "";
+});
+dlIcsBtn.addEventListener("click", downloadCalendarReminder);
+micBtn.addEventListener("click", toggleDictation);
 
 tocBtn.addEventListener("click", (event) => {
   event.stopPropagation();
@@ -1943,6 +2235,7 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    if (!printModal.hidden) { printModal.hidden = true; return; }
     if (!policyModal.hidden) { policyModal.hidden = true; return; }
     if (!hlMenu.hidden) { hideHighlightMenu(); return; }
     if (!clearModal.hidden) { clearModal.hidden = true; return; }
@@ -1961,7 +2254,7 @@ document.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (!policyModal.hidden || !clearModal.hidden || !nameModal.hidden || !focusModal.hidden) return;
+  if (!printModal.hidden || !policyModal.hidden || !clearModal.hidden || !nameModal.hidden || !focusModal.hidden) return;
   if (event.target.closest('textarea, input, [contenteditable="true"]')) return;
   if (event.key === "ArrowRight") flipNext();
   if (event.key === "ArrowLeft") flipPrev();
@@ -1985,4 +2278,10 @@ applyName();
 applyCoverImage();
 if (restoredFromStorage) {
   showToast("Restored your saved diary from this device.");
+}
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
 }

@@ -1,0 +1,25 @@
+{
+  "name": "Before 2027 — Private Year-End Diary",
+  "short_name": "Before 2027",
+  "description": "A private, 3D book-style year-end reflection diary with offline support and local-device autosave.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf6ee",
+  "theme_color": "#796631",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
