@@ -26,6 +26,7 @@
 
   /* Dynamic user-customizable writing & view preferences (in-memory only) */
   --answer-font: var(--hand);
+  --body-font: var(--serif);
   --answer-ink: #171717;
   --answer-hl: transparent;
   --answer-size: 23px;
@@ -59,7 +60,7 @@ body {
       transparent 1px,
       transparent 4px
     );
-  font-family: var(--serif);
+  font-family: var(--body-font);
 }
 
 button, input, textarea { font: inherit; color: inherit; }
@@ -645,6 +646,7 @@ body.is-immersive .popover {
 
 .prose p {
   margin: 0 0 9px;
+  font-family: var(--body-font);
   font-size: 14px;
   line-height: 1.55;
   color: var(--ink-body);
@@ -661,7 +663,7 @@ body.is-immersive .popover {
 
 .q-title {
   margin: 0 0 9px;
-  font-family: var(--serif);
+  font-family: var(--body-font);
   font-weight: 700;
   font-size: 16px;
   line-height: 1.38;
@@ -728,6 +730,7 @@ body.is-immersive .popover {
 .expand-btn:hover { background: var(--gold); color: #ffffff; }
 
 textarea,
+.ruled-input,
 .hand {
   font-family: var(--answer-font);
   font-size: var(--answer-size);
@@ -858,12 +861,13 @@ mark.hl-mark {
 .hand.inline {
   display: inline-block;
   min-height: 0;
-  min-width: 120px;
-  background: var(--answer-hl);
+  min-width: 140px;
+  background-color: var(--answer-hl);
+  background-image: none;
   border-bottom: 1.5px solid #000000;
   line-height: 1.1;
   font-size: var(--answer-size);
-  padding: 0 4px;
+  padding: 0 4px 2px;
   vertical-align: baseline;
   border-radius: 2px 2px 0 0;
 }
@@ -1516,6 +1520,7 @@ mark.hl-mark {
   background: var(--banner);
   border-radius: 8px;
   padding: 10px 14px;
+  font-family: var(--body-font);
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink-body);
@@ -1872,7 +1877,7 @@ mark.hl-mark {
   .flat .kind-close .leaf-inner {
     min-height: 248mm !important;
   }
-  .flat .hand {
+  .flat .hand:not(.inline) {
     min-height: 340px;
     background-color: var(--answer-hl) !important;
     background-image: repeating-linear-gradient(
@@ -1884,6 +1889,16 @@ mark.hl-mark {
     ) !important;
   }
   .flat .hand.compact { min-height: 136px; }
+  .flat .hand.inline {
+    display: inline-block !important;
+    min-height: 0 !important;
+    min-width: 140px !important;
+    background-image: none !important;
+    background-color: var(--answer-hl) !important;
+    border-bottom: 1.5px solid #000000 !important;
+    line-height: 1.1 !important;
+    padding: 0 4px 2px !important;
+  }
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
