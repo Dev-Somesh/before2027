@@ -1,14 +1,21 @@
-const CACHE_NAME = "before2027-v5";
+const CACHE_NAME = "before2027-v6";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./css/theme.css",
+  "./css/book.css",
+  "./css/controls.css",
+  "./css/print.css",
+  "./js/content.js",
+  "./js/audio.js",
+  "./js/storage.js",
+  "./js/export.js",
+  "./js/app.js",
   "./vendor/page-flip.browser.js",
   "./manifest.json",
-  "./icon.svg",
-  "./icon-512.jpg",
-  "./og-image.jpg"
+  "./assets/images/icon.svg",
+  "./assets/images/icon-512.jpg",
+  "./assets/images/og-image.jpg"
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,20 +1,43 @@
 # Before 2027
 
-A quiet, private, 3D book-style year-end reflection diary matched to the bright daylight palette of the **Before 2027** Canva design (`#796631` antique olive-gold, `#F6F2EB` warm linen pills, `#FFFFFF` pages, `#EBB39A` peach and `#F0DFCB` sand watercolor washes).
+**A quiet, private, 3D book-style year-end reflection diary** — live at **[before2027.netlify.app](https://before2027.netlify.app/)**.
 
-- **Private on-device autosave:** Everything you write (plus your optional name, cover photo, style settings, and last open page) auto-saves strictly in your browser's `localStorage` on your device — never stored in any backend database. Anonymous usage analytics via Microsoft Clarity run with `data-clarity-mask="true"` on all writing, name, and cover areas so private diary text stays masked. Reloading restores your draft automatically; click **Clear** (or clear browser site data) anytime to wipe it completely blank.
-- **Realistic 3D book flipping:** Powered by [StPageFlip](https://github.com/Nodlik/StPageFlip) (bundled locally at `vendor/page-flip.browser.js`, with a clean CSS fallback), featuring rigid linen front/back covers, soft curved inner pages, dynamic spine shadows, drag-from-corner turning, and swipe support on mobile.
-- **Offline-ready PWA & Social Preview:** Installable to phone/tablet home screens via `manifest.json` + `sw.js` (caches app shell and fonts for offline journaling), plus `og-image.jpg` (`summary_large_image`) and `icon-512.jpg` / `icon.svg`.
-- **Warm Evening theme & Voice dictation:** Switch between **☀ Day** and **☾ Evening** candlelit dark-paper mode inside **Style**, and use the **🎙 Speak** button inside **Expand ⤢** Focus Writing Mode (Web Speech API) to dictate reflections hands-free.
-- **Backup, Print Preview, Reminder & Share:** Export/import full `.json` backups (preserving answers, `<mark>` highlights, name, cover photo, and styles), preview pages with an optional cover page before printing/saving to PDF, download a **Dec 2027 Reminder (`.ics`)** calendar event, or share via the native share sheet.
-- **Optional name & custom cover photo:** Gently asks once when opening the diary if you'd like to write your name inside (or skip), and lets you add a custom cover photo (resized locally in your browser so it stays inside device storage) — both editable or removable anytime under **Style**.
-- **Antique hourglass & page-turn sound:** Features a hand-crafted brass-and-glass hourglass SVG illustration and a gentle Web Audio paper-rustle sound when flipping pages (toggle **Sound On / Off** inside **Style**).
-- **Inline text highlighting:** Select any words inside an answer (right-click on desktop, long-press selection on mobile/tablet) to highlight them in Butter, Peach, Sage, or Sky pastel — preserved across reloads, Print/PDF, and HTML downloads.
-- **Writing & tablet view controls (**Style**):** Switch fonts (*Hand*, *Serif*, *Clean*, *Typewriter*), ink colors (6 curated shades), highlighter tints (none, butter, peach, sage, sky), text size (`A−` / `A+`), book zoom (`−` / `+`), **Fit / Large** tablet screen fit, and **⛶ Full** fullscreen mode. Your chosen style carries into Print/PDF and downloaded HTML copies.
-- **Unlimited writing space:** Every answer textarea auto-grows along continuous ruled paper as you type inside the scrollable page, plus an **Expand ⤢** button opens a full-screen distraction-free **Focus Writing Sheet** with a live word & character counter.
-- **Print & Download:** Print or save directly to PDF (A4, long answers expand with zero clipping), or download a self-contained **Printable Diary (.html)** or **Plain Text (.txt)** copy to keep on your device. Works even when opened directly from disk (`file://`).
+![Before 2027 Preview](assets/images/og-image.jpg)
 
-## Run locally
+Matched to the bright daylight palette of the **Before 2027** design (`#796631` antique olive-gold, `#F6F2EB` warm linen pills, `#FFFFFF` pages, `#EBB39A` peach and `#F0DFCB` sand watercolor washes), with an optional candlelit **Evening** reading theme.
+
+## Features
+
+### Book Experience
+- **Realistic 3D page flipping:** Powered by [StPageFlip](https://github.com/Nodlik/StPageFlip) bundled locally at `vendor/page-flip.browser.js` (zero CDN dependency, with a CSS fallback). Includes rigid linen front/back covers, 7 inner two-page spreads (14 printable pages), corner-drag turning, mobile swipe navigation, keyboard arrows, and a **Contents** jump popover with answered-progress dots.
+- **Vintage brass hourglass & page-turn sound:** Hand-crafted inline SVG Victorian hourglass (unique gradient IDs per instance) and a synthesized 2-layer Web Audio paper-rustle sound on page turns (**🔊 On / 🔇 Off** toggle inside **Style**).
+- **Immersive Full-Screen & Tablet Fit:** Toggle **Fit / Large** or **⛶ Full** to hide surrounding chrome, scale the book cleanly to fill the viewport, and navigate with a compact floating pill toolbar.
+
+### Writing & Customization
+- **Unlimited writing space:** Plain-text-safe `contenteditable` ruled editors grow naturally inside scrollable pages (no cramped inner scrollbars, plain-text paste), paired with an **Expand ⤢** distraction-free **Focus Writing Sheet** showing live word & character counts.
+- **Inline text highlighting:** Select any phrase inside an answer (**right-click** on desktop, **long-press selection** on mobile/tablet) to highlight it in **Butter**, **Peach**, **Sage**, or **Sky** — preserved across reloads, Print/PDF, and HTML exports.
+- **Voice-to-text dictation:** Click **🎙 Speak** inside **Expand ⤢** Focus Writing Mode (uses the Web Speech API where supported).
+- **Full-diary Style controls:** Switch **Font** (*Hand*, *Serif*, *Clean*, *Type* — updates both prompts/body and answers), **Ink color** (6 shades), **Answer highlight tint**, **Text size** (`A−` / `A+`), **Book zoom** (`−` / `+`), and **☀ Day / ☾ Evening** theme.
+- **Optional personalization:** First-time optional name prompt personalizes the cover, title page, letter, closing sign-off, and export filenames; add or remove a **custom cover photo** (resized locally on canvas) anytime from the cover or **Style**.
+
+### Privacy, Storage & Exports
+- **Private on-device autosave:** Answers, inline `<mark>` highlights, mood, commitments, name, cover photo, style preferences, theme, sound toggle, and last open page auto-save strictly in your browser’s `localStorage` on your device — never stored in a backend database.
+- **Start Blank anytime:** Click **Clear** in the toolbar (with confirmation modal) or clear browser site data to erase everything locally.
+- **Masked analytics & Policies:** Anonymous visit analytics via Microsoft Clarity run with `data-clarity-mask="true"` across all writing areas, inputs, name fields, printable output, and cover photo. Includes an in-page **Privacy Policy** & **Terms of Use** modal in the footer.
+- **Print Preview & Exports:**
+  - **Print / Save as PDF** modal with live scrollable preview and optional **Include cover page** toggle (A4 print layout, unclipped long answers, single-line Mood underline, crisp daylight output even in Evening mode).
+  - **Printable Diary (.html)** — self-contained export merging all modular CSS files (with `file://` fallback) and your chosen styles/highlights.
+  - **Plain Text (.txt)** — clean text backup for any device.
+  - **Export / Import Backup (`.json`)** — move your complete diary (including highlights, cover photo, and settings) between devices.
+  - **Dec 2027 Reminder (`.ics`)** — adds a 1-year calendar reminder (Apple, Google, Outlook).
+  - **Share diary** — native share sheet on supported devices with clipboard copy fallback.
+
+### Offline PWA & SEO
+- Installable to phone/tablet home screens via `manifest.json`, `assets/images/icon.svg`, and `assets/images/icon-512.jpg`.
+- `sw.js` uses **network-first** for HTML/CSS/JS/manifest (so online updates apply immediately) and **cache-first** with background refresh for images, fonts, and vendor assets.
+- Configured with `robots.txt`, `sitemap.xml`, canonical & Open Graph (`summary_large_image`) tags, and Google Search Console verification (`google7423e146e271a383.html`).
+
+## Run Locally
 
 ```powershell
 python -m http.server 8091 --directory .
@@ -22,21 +45,55 @@ python -m http.server 8091 --directory .
 
 Then open <http://127.0.0.1:8091>.
 
-## Deploy online (free static hosting)
+## Deploy Online (Zero Build)
 
-There is no build step — just deploy the root directory (`index.html`, `styles.css`, `app.js`).
+No build step is needed — deploy the root directory keeping `assets/`, `css/`, `js/`, and `vendor/` intact.
 
-- **GitHub Pages:** Push this folder to a repository, go to **Settings → Pages**, choose your branch and `/` (root), and save.
-- **Netlify:** Drag and drop the folder at [app.netlify.com/drop](https://app.netlify.com/drop), or connect your repo with no build command and publish directory `.`.
+- **Netlify:** Preconfigured via `netlify.toml` (`publish = "."`, empty build command, safe `force = false` fallback, and MIME/cache headers for `sitemap.xml`, `robots.txt`, `sw.js`, `manifest.json`, and Google verification).
+- **GitHub Pages:** Push to a repository → **Settings → Pages** → set **Branch** to `main` and folder to `/ (root)`.
 - **Vercel:** Import the repo with Framework Preset **Other**, no build command, and output directory `.`.
 
-## Files
+## Project Structure
 
-- `index.html` — Page structure, toolbar, popovers, Focus Writing modal, metadata, and StPageFlip CDN script.
-- `styles.css` — Canva-matched daylight palette, linen hardcover, StPageFlip styling, Focus Writing modal, responsive layout, and A4 print stylesheet.
-- `app.js` — Reflection prompts, StPageFlip integration + offline fallback, auto-growing textareas, Focus Writing sync, contents menu, print builder, and HTML/TXT exporters.
-- `netlify.toml` — Zero-build Netlify publish settings, headers, and fallback routing.
-- `LICENSE` — Open-source MIT License.
+```text
+before2027/
+├── index.html                    # Main entry point, metadata, Clarity & modals
+├── manifest.json                 # PWA install manifest
+├── sw.js                         # Offline-first service worker (v6)
+├── netlify.toml                  # Netlify hosting config & headers
+├── robots.txt                    # SEO crawler rules
+├── sitemap.xml                   # SEO sitemap (before2027.netlify.app)
+├── google7423e146e271a383.html   # Google Search Console verification
+├── LICENSE                       # MIT License
+├── README.md
+├── assets/
+│   └── images/
+│       ├── icon.svg              # Scalable favicon / app icon
+│       ├── icon-512.jpg          # Home-screen icon
+│       └── og-image.jpg          # Social preview card (16:9)
+├── css/
+│   ├── theme.css                 # Palette tokens, base styles & Evening theme
+│   ├── book.css                  # StPageFlip layout, covers, leaves & ruled paper
+│   ├── controls.css              # Toolbar, popovers, modals, highlighter & footer
+│   └── print.css                 # Fallback, standalone flat view, responsive & A4 print
+├── js/
+│   ├── content.js                # Questions, letter, promises, constants & hourglass SVG
+│   ├── audio.js                  # Synthesized Web Audio paper page-turn sound
+│   ├── storage.js                # Sanitization helpers & localStorage autosave
+│   ├── export.js                 # Print preview, HTML/TXT/JSON, .ics reminder & share
+│   └── app.js                    # Book controller, highlighter, Focus Mode & events
+└── vendor/
+    └── page-flip.browser.js      # Bundled StPageFlip 3D page-turn library
+```
+
+## Author
+
+Built by **Somesh Bhardwaj**
+
+- **Portfolio:** [someshbhardwaj.dev](https://someshbhardwaj.dev/)
+- **GitHub:** [github.com/Dev-Somesh](https://github.com/Dev-Somesh)
+- **LinkedIn:** [linkedin.com/in/ersomeshbhardwaj](https://www.linkedin.com/in/ersomeshbhardwaj/)
+- **Contact:** [hello@someshbhardwaj.dev](mailto:hello@someshbhardwaj.dev)
 
 ## License
 

@@ -1,0 +1,201 @@
+:root {
+  /* Exact palette matched to the Canva "Before 2027" design */
+  --ink: #000000;
+  --ink-body: #171717;
+  --ink-soft: #595248;
+  --gold: #796631;          /* Canva exact title, script & pill heading color */
+  --gold-dark: #5e4f24;
+  --gold-soft: rgba(121, 102, 49, 0.22);
+  --paper: #ffffff;         /* Canva exact crisp white page canvas */
+  --paper-shade: #fcfaf7;   /* Gentle left-page warmth */
+  --paper-header: #faf6ee;  /* Canva watercolor paper base */
+  --banner: #f6f2eb;        /* Canva exact section pill background */
+  --wash-peach: #ebb39a;    /* Canva left watercolor wash */
+  --wash-peach-soft: #f3cbb6;
+  --wash-sand: #f0dfcb;     /* Canva right watercolor wash */
+  --wash-almond: #ead2b8;
+  --coral: #e88782;         /* Canva ribbon accent */
+  --line: rgba(0, 0, 0, 0.26);
+  --desk: #efe7dc;
+  --desk-edge: #e2d5c4;
+  --serif: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+  --script: "Great Vibes", "Segoe Script", "Brush Script MT", cursive;
+  --hand: "Caveat", "Segoe Script", cursive;
+  --mono: "Courier Prime", "Courier New", monospace;
+
+  /* Dynamic user-customizable writing & view preferences (in-memory only) */
+  --answer-font: var(--hand);
+  --body-font: var(--serif);
+  --answer-ink: #171717;
+  --answer-hl: transparent;
+  --answer-size: 23px;
+  --answer-lh: 34px;
+  --answer-lh-rule: 33px;
+  --focus-size: 26px;
+  --focus-lh: 38px;
+  --focus-lh-rule: 37px;
+  --book-scale: 1;
+  --cover-shift: 0%;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  color: var(--ink);
+  background-color: var(--desk);
+  background-image:
+    radial-gradient(ellipse at 50% 14%, rgba(255, 253, 249, 0.92), transparent 55%),
+    radial-gradient(ellipse at 50% 120%, rgba(162, 134, 98, 0.24), transparent 48%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(121, 102, 49, 0.015) 0px,
+      rgba(121, 102, 49, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  font-family: var(--body-font);
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+::selection { background: #f0dfcb; color: #000; }
+
+.stage {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px 14px;
+  gap: 8px;
+}
+
+.eyebrow-live {
+  margin: 0;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+
+/* ---------- Warm Evening / Lamp Reading Theme ---------- */
+
+body.theme-evening {
+  --ink: #f0e6d6;
+  --ink-body: #e2d5c1;
+  --ink-soft: #b2a28c;
+  --gold: #d2b46a;
+  --gold-dark: #e2c886;
+  --gold-soft: rgba(210, 180, 106, 0.25);
+  --paper: #28221c;
+  --paper-shade: #231e19;
+  --paper-header: #2d261f;
+  --banner: #352d24;
+  --wash-peach: #6e4838;
+  --wash-peach-soft: #5c3d30;
+  --wash-sand: #4f4130;
+  --wash-almond: #433728;
+  --line: rgba(235, 218, 188, 0.22);
+  --desk: #171310;
+  --desk-edge: #0f0c0a;
+  --answer-ink: #f0e6d6;
+}
+
+body.theme-evening {
+  background-color: #171310;
+  background-image:
+    radial-gradient(ellipse at 50% 14%, rgba(88, 66, 38, 0.34), transparent 55%),
+    radial-gradient(ellipse at 50% 120%, rgba(10, 8, 6, 0.55), transparent 48%);
+}
+
+body.theme-evening.is-immersive {
+  background: #171310 !important;
+}
+
+body.theme-evening .page.--left {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.14), transparent 28px),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.28), transparent 36px),
+    var(--paper-shade);
+  border-right-color: rgba(0, 0, 0, 0.35);
+}
+
+body.theme-evening .page.--right {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 36px),
+    linear-gradient(270deg, rgba(0, 0, 0, 0.12), transparent 24px),
+    var(--paper);
+}
+
+body.theme-evening .folio,
+body.theme-evening .page.--left .folio {
+  background: rgba(35, 30, 25, 0.96);
+  border-top-color: rgba(210, 180, 106, 0.12);
+}
+
+body.theme-evening .cover-frame { background: rgba(24, 19, 14, 0.52); }
+body.theme-evening .cover-board.has-cover-img .cover-frame { background: rgba(24, 19, 14, 0.68); }
+body.theme-evening .popover,
+body.theme-evening .name-card,
+body.theme-evening .policy-card,
+body.theme-evening .focus-sheet,
+body.theme-evening .print-card,
+body.theme-evening .hl-menu {
+  background: #27211b;
+  border-color: rgba(210, 180, 106, 0.3);
+  color: var(--ink);
+}
+body.theme-evening .toolbar button {
+  background: rgba(45, 38, 31, 0.85);
+  color: var(--ink);
+  border-color: rgba(210, 180, 106, 0.32);
+}
+body.theme-evening .toolbar button.solid,
+body.theme-evening .cover-open-btn,
+body.theme-evening .name-go,
+body.theme-evening .focus-close {
+  background: var(--gold);
+  color: #1c1610;
+}
+body.theme-evening .chip,
+body.theme-evening .step-btn,
+body.theme-evening .style-name-input {
+  background: #332b23 !important;
+  color: var(--ink) !important;
+  border-color: rgba(210, 180, 106, 0.3) !important;
+}
+body.theme-evening .step-btn.is-active {
+  background: var(--gold) !important;
+  color: #1c1610 !important;
+}
+body.theme-evening mark.hl-mark { color: #1b1610; }
+body.theme-evening .moodline input { border-bottom-color: var(--gold); }
+body.theme-evening .edge-nav { background: rgba(40, 34, 28, 0.88); }
+body.theme-evening.is-immersive .toolbar { background: rgba(34, 28, 22, 0.94); }
+body.theme-evening .print-preview-scroll { background: #191512; }
+
+/* Keep printed/PDF output crisp daylight white even if Evening mode is active */
+@media print {
+  body.theme-evening {
+    --ink: #000000 !important;
+    --ink-body: #171717 !important;
+    --ink-soft: #595248 !important;
+    --gold: #796631 !important;
+    --paper: #ffffff !important;
+    --paper-shade: #fcfaf7 !important;
+    --banner: #f6f2eb !important;
+    --line: rgba(0, 0, 0, 0.26) !important;
+    background: #ffffff !important;
+  }
+}
+
