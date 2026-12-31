@@ -1,14 +1,24 @@
 [build]
-  publish = "."
-  command = ""
+  publish = "_site"
+  command = "rm -rf _site && mkdir -p _site && cp -r index.html manifest.json sw.js robots.txt sitemap.xml google7423e146e271a383.html assets css js vendor _site/"
 
-# Serve real files directly (including google7423e146e271a383.html, styles.css, app.js).
+# Serve real files directly (including google7423e146e271a383.html, css/*.css, js/*.js, vendor/page-flip.browser.js).
 # Fall back to index.html only for unknown routes so users never hit a blank/404 page.
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
   force = false
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Permissions-Policy = "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.clarity.ms https://*.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://www.clarity.ms https://*.clarity.ms https://c.bing.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 [[headers]]
   for = "/google7423e146e271a383.html"

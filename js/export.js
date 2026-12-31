@@ -2,16 +2,20 @@
 
 /* ---------- Print & Download ---------- */
 
+const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_KEYS = 200;
+
 function buildCoverFlatHtml() {
-  const bgStyle = prefs.coverImage
-    ? ` style="background-image:url('${prefs.coverImage.replace(/"/g, "&quot;")}')"`
+  const validCover = isValidCoverImage(prefs.coverImage);
+  const bgStyle = validCover
+    ? ` style="background-image:url('${escapeCssUrl(prefs.coverImage)}')"`
     : "";
   const sub = prefs.name
     ? `A quiet conversation with ${escapeHtml(prefs.name)}`
     : "A quiet conversation with myself";
   return `
     <article class="leaf kind-cover">
-      <div class="cover-board${prefs.coverImage ? " has-cover-img" : ""}"${bgStyle}>
+      <div class="cover-board${validCover ? " has-cover-img" : ""}" data-clarity-mask="true"${bgStyle}>
         <span class="cover-spine-band" aria-hidden="true"></span>
         <span class="cover-ribbon-mark" aria-hidden="true"></span>
         <div class="cover-frame">
@@ -28,16 +32,18 @@ function buildCoverFlatHtml() {
     </article>`;
 }
 
-function buildFlat() {
-  const coverHtml = includeCoverInPrint ? buildCoverFlatHtml() : "";
+function buildFlat(includeCover = includeCoverInPrint) {
+  const coverHtml = includeCover ? buildCoverFlatHtml() : "";
   flat.innerHTML = coverHtml + printPages.map((page) => flatLeafHtml(page)).join("");
 }
 
 function openPrintPreview() {
   closePopovers();
   printIncludeCover.checked = includeCoverInPrint;
-  buildFlat();
-  printPreviewScroll.innerHTML = flat.innerHTML;
+  buildFlat(includeCoverInPrint);
+  printPreviewScroll.innerHTML = flat.innerHTML
+    .replaceAll('id="hg-flat-', 'id="hg-prev-')
+    .replaceAll("url(#hg-flat-", "url(#hg-prev-");
   printModal.hidden = false;
 }
 
@@ -72,34 +78,65 @@ function exportJsonBackup() {
 
 function handleImportBackup(file) {
   if (!file) return;
+  if (file.size > MAX_BACKUP_BYTES) {
+    showToast("Backup file is too large (max 5 MB).");
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => {
+    showToast("Could not read that backup file.");
+  };
   reader.onload = () => {
     try {
       const data = JSON.parse(String(reader.result || ""));
-      if (!data || typeof data !== "object" || (!data.state && !data.prefs)) {
+      if (!data || typeof data !== "object" || Array.isArray(data) || (!data.state && !data.prefs)) {
         showToast("That file doesn't look like a Before 2027 backup.");
         return;
       }
-      if (data.state && typeof data.state === "object") {
+      if (data.version !== undefined && data.version !== 1 && data.version !== 2) {
+        showToast("This backup version isn't supported.");
+        return;
+      }
+      const hasStateObj = data.state && typeof data.state === "object" && !Array.isArray(data.state);
+      const hasStateHtmlObj = data.stateHtml && typeof data.stateHtml === "object" && !Array.isArray(data.stateHtml);
+      if (
+        (hasStateObj && Object.keys(data.state).length > MAX_IMPORT_KEYS) ||
+        (hasStateHtmlObj && Object.keys(data.stateHtml).length > MAX_IMPORT_KEYS)
+      ) {
+        showToast("That backup file contains too many fields.");
+        return;
+      }
+      if (hasStateObj) {
         for (const key of fields) {
-          state[key] = typeof data.state[key] === "string" ? data.state[key] : "";
+          state[key] = typeof data.state[key] === "string"
+            ? data.state[key].slice(0, MAX_FIELD_CHARS)
+            : "";
+        }
+        if (!hasStateHtmlObj) {
+          for (const key of fields) {
+            stateHtml[key] = "";
+          }
         }
       }
-      if (data.stateHtml && typeof data.stateHtml === "object") {
+      if (hasStateHtmlObj) {
         for (const key of fields) {
-          stateHtml[key] = typeof data.stateHtml[key] === "string" ? sanitizeAnswerHtml(data.stateHtml[key]) : "";
+          stateHtml[key] = typeof data.stateHtml[key] === "string"
+            ? sanitizeAnswerHtml(data.stateHtml[key])
+            : "";
         }
       }
-      if (data.prefs && typeof data.prefs === "object") {
-        if (typeof data.prefs.name === "string") prefs.name = data.prefs.name.slice(0, 40);
-        if (typeof data.prefs.font === "string" && FONT_MAP[data.prefs.font]) prefs.font = data.prefs.font;
-        if (typeof data.prefs.ink === "string") prefs.ink = data.prefs.ink;
-        if (typeof data.prefs.hl === "string") prefs.hl = data.prefs.hl;
-        if (typeof data.prefs.textSize === "number") prefs.textSize = Math.max(17, Math.min(34, data.prefs.textSize));
+      if (data.prefs && typeof data.prefs === "object" && !Array.isArray(data.prefs)) {
+        if (typeof data.prefs.name === "string") prefs.name = sanitizeName(data.prefs.name);
+        if (isSafeFontKey(data.prefs.font)) prefs.font = data.prefs.font;
+        if (typeof data.prefs.ink === "string") prefs.ink = sanitizeInk(data.prefs.ink, prefs.ink);
+        if (typeof data.prefs.hl === "string") prefs.hl = sanitizeHl(data.prefs.hl, prefs.hl);
+        if (typeof data.prefs.textSize === "number" && Number.isFinite(data.prefs.textSize)) {
+          prefs.textSize = Math.max(17, Math.min(34, data.prefs.textSize));
+        }
         if (typeof data.prefs.wide === "boolean") prefs.wide = data.prefs.wide;
         if (typeof data.prefs.sound === "boolean") prefs.sound = data.prefs.sound;
         if (data.prefs.theme === "evening" || data.prefs.theme === "day") prefs.theme = data.prefs.theme;
-        if (typeof data.prefs.coverImage === "string" && (data.prefs.coverImage === "" || data.prefs.coverImage.startsWith("data:image/"))) {
+        if (typeof data.prefs.coverImage === "string" && (data.prefs.coverImage === "" || isValidCoverImage(data.prefs.coverImage))) {
           prefs.coverImage = data.prefs.coverImage;
         }
       }
@@ -109,11 +146,15 @@ function handleImportBackup(file) {
       applyPrefs();
       applyCoverImage();
       updateProgress();
-      saveToDeviceNow();
-      if (typeof data.lastPage === "number" && data.lastPage >= 0 && data.lastPage < bookPages.length) {
+      const saved = saveToDeviceNow();
+      if (Number.isInteger(data.lastPage) && data.lastPage >= 0 && data.lastPage < bookPages.length) {
         goToPage(data.lastPage);
       }
-      showToast("Backup restored to this device.");
+      if (saved) {
+        showToast("Backup restored to this device.");
+      } else {
+        showToast("Backup loaded, but storage is full or disabled (this tab only).");
+      }
     } catch (_) {
       showToast("Could not read that backup file.");
     }
@@ -121,11 +162,58 @@ function handleImportBackup(file) {
   reader.readAsText(file);
 }
 
+function escapeIcsText(val) {
+  return String(val || "")
+    .replace(/[\r\n\x00-\x1f\x7f]/g, " ")
+    .trim()
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function formatIcsUtc(d) {
+  return (
+    d.getUTCFullYear() +
+    pad2(d.getUTCMonth() + 1) +
+    pad2(d.getUTCDate()) +
+    "T" +
+    pad2(d.getUTCHours()) +
+    pad2(d.getUTCMinutes()) +
+    pad2(d.getUTCSeconds()) +
+    "Z"
+  );
+}
+
+function formatIcsLocal(d) {
+  return (
+    d.getFullYear() +
+    pad2(d.getMonth() + 1) +
+    pad2(d.getDate()) +
+    "T" +
+    pad2(d.getHours()) +
+    pad2(d.getMinutes()) +
+    pad2(d.getSeconds())
+  );
+}
+
 function downloadCalendarReminder() {
   closePopovers();
-  const owner = prefs.name.trim() ? ` (${prefs.name.trim()})` : "";
+  const cleanName = sanitizeName(prefs.name);
+  const owner = cleanName ? ` (${escapeIcsText(cleanName)})` : "";
   const url = "https://before2027.netlify.app/";
-  const uid = `before2027-${Date.now()}@someshbhardwaj.dev`;
+  const now = new Date();
+  const start = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate(), 9, 0, 0);
+  const end = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate(), 10, 0, 0);
+  const uid = `before2027-${now.getTime()}@someshbhardwaj.dev`;
+  const summary = escapeIcsText(`Open your Before 2027 Diary`) + owner;
+  const description = escapeIcsText(
+    `One year ago you sat down for a quiet conversation with yourself. Revisit your reflections and promises at ${url}`
+  );
+  const alarmDescription = escapeIcsText("Time to revisit your Before 2027 Diary");
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -134,22 +222,23 @@ function downloadCalendarReminder() {
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${uid}`,
-    "DTSTAMP:20261222T060000Z",
-    "DTSTART:20271222T090000",
-    "DTEND:20271222T100000",
-    `SUMMARY:Open your Before 2027 Diary${owner}`,
-    `DESCRIPTION:One year ago you sat down for a quiet conversation with yourself. Revisit your reflections and promises at ${url}`,
+    `DTSTAMP:${formatIcsUtc(now)}`,
+    `DTSTART:${formatIcsLocal(start)}`,
+    `DTEND:${formatIcsLocal(end)}`,
+    `SUMMARY:${summary}`,
+    `DESCRIPTION:${description}`,
     `URL:${url}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
-    "DESCRIPTION:Time to revisit your Before 2027 Diary",
+    `DESCRIPTION:${alarmDescription}`,
     "TRIGGER:-PT0M",
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR"
   ].join("\r\n");
+  const label = start.toLocaleDateString([], { month: "short", year: "numeric" });
   triggerDownload(ics, "Before-2027-Reminder.ics", "text/calendar;charset=utf-8");
-  showToast("Saved Dec 2027 calendar reminder (.ics).");
+  showToast(`Saved ${label} calendar reminder (.ics).`);
 }
 
 async function shareDiary() {
@@ -163,8 +252,8 @@ async function shareDiary() {
       await navigator.share(shareData);
       return;
     }
-  } catch (_) {
-    return;
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
   }
   try {
     await navigator.clipboard.writeText(shareData.url);
@@ -177,7 +266,7 @@ async function shareDiary() {
 async function resolveCssForExport() {
   if (location.protocol.startsWith("http")) {
     try {
-      const files = ["css/theme.css", "css/book.css", "css/controls.css", "css/print.css"];
+      const files = ["css/theme.css?v=7", "css/book.css?v=7", "css/controls.css?v=7", "css/print.css?v=7"];
       const parts = await Promise.all(
         files.map(async (file) => {
           const response = await fetch(file, { cache: "no-store" });
@@ -218,30 +307,33 @@ function triggerDownload(content, filename, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function downloadHtmlDiary() {
+async function downloadHtmlDiary(includeCover = true) {
   closePopovers();
-  buildFlat();
+  buildFlat(includeCover);
   const css = await resolveCssForExport();
-  const lineH = prefs.textSize + 11;
-  const prefVars = `:root { --answer-font: ${FONT_MAP[prefs.font] || FONT_MAP.hand}; --body-font: ${BODY_FONT_MAP[prefs.font] || BODY_FONT_MAP.hand}; --answer-ink: ${prefs.ink}; --answer-hl: ${prefs.hl}; --answer-size: ${prefs.textSize}px; --answer-lh: ${lineH}px; --answer-lh-rule: ${lineH - 1}px; }`;
+  const safeFont = isSafeFontKey(prefs.font) ? prefs.font : "hand";
+  const safeInk = sanitizeInk(prefs.ink);
+  const safeHl = sanitizeHl(prefs.hl);
+  const safeSize = Number.isFinite(prefs.textSize) ? Math.max(17, Math.min(34, prefs.textSize)) : 23;
+  const lineH = safeSize + 11;
+  const prefVars = `:root { --answer-font: ${FONT_MAP[safeFont]}; --body-font: ${BODY_FONT_MAP[safeFont]}; --answer-ink: ${safeInk}; --answer-hl: ${safeHl}; --answer-size: ${safeSize}px; --answer-lh: ${lineH}px; --answer-lh-rule: ${lineH - 1}px; }`;
   const ownerTitle = prefs.name ? `Before 2027 — ${escapeHtml(prefs.name)}` : "Before 2027 — My Private Copy";
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-uW6d6AMQBIZHF161DG4OfxMz6S6BtTwekFQMXL4ptJ0='; base-uri 'none'; form-action 'none';">
   <title>${ownerTitle}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Great+Vibes&display=swap" rel="stylesheet">
   <style>${css}\n${prefVars}</style>
 </head>
 <body class="standalone">
   <div class="doc-toolbar no-print">
     <p>Your private copy of Before 2027${prefs.name ? ` (${escapeHtml(prefs.name)})` : ""}. Nothing was stored online.</p>
-    <button type="button" onclick="window.print()">Print / Save as PDF</button>
+    <button type="button" id="print-copy-btn">Print / Save as PDF</button>
   </div>
   <main class="flat">${flat.innerHTML}</main>
+  <script>document.getElementById("print-copy-btn")?.addEventListener("click", function () { window.print(); });</script>
 </body>
 </html>`;
   const filename = safeFileName("html");

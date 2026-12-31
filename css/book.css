@@ -25,6 +25,8 @@
 /* Center single front/back hardcovers in StPageFlip two-page landscape mode */
 .scene.is-front-cover { --cover-shift: -25%; }
 .scene.is-back-cover { --cover-shift: 25%; }
+body.is-portrait .scene.is-front-cover,
+body.is-portrait .scene.is-back-cover { --cover-shift: 0%; }
 
 /* Screen Fit: Large / Tablet Wide mode */
 body.is-wide .stage {
@@ -144,7 +146,6 @@ body.is-immersive .popover {
 
 /* Guarantee inputs/editors inside StPageFlip remain clickable, selectable & typeable */
 .page input,
-.page textarea,
 .page [contenteditable="true"],
 .page button {
   position: relative;
@@ -463,7 +464,9 @@ body.is-immersive .popover {
   z-index: 1;
 }
 
-.kind-title h1 {
+.kind-title h1,
+.kind-title h2,
+.kind-title .title-heading {
   position: relative;
   z-index: 1;
   margin: 0;
@@ -533,7 +536,7 @@ body.is-immersive .popover {
 .moodline input {
   border: none;
   border-bottom: 1.5px solid #000000;
-  background: var(--answer-hl);
+  background-color: var(--answer-hl);
   min-width: 110px;
   width: 145px;
   font-family: var(--answer-font);
@@ -640,7 +643,6 @@ body.is-immersive .popover {
 
 .expand-btn:hover { background: var(--gold); color: #ffffff; }
 
-textarea,
 .ruled-input,
 .hand {
   font-family: var(--answer-font);
@@ -659,7 +661,6 @@ textarea,
   border-radius: 4px;
 }
 
-textarea.ruled-input,
 .ruled-input {
   width: 100%;
   min-height: 170px;
@@ -678,17 +679,15 @@ textarea.ruled-input,
 .ruled-input:empty::before,
 .focus-textarea:empty::before {
   content: attr(data-placeholder);
-  color: rgba(89, 82, 72, 0.42);
+  color: #6e6559;
   font-style: italic;
   pointer-events: none;
 }
 
-textarea.ruled-input.compact,
 .ruled-input.compact {
   min-height: 68px;
 }
 
-textarea.ruled-input:focus,
 .ruled-input:focus {
   outline: 2px solid rgba(121, 102, 49, 0.25);
   outline-offset: 2px;

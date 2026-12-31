@@ -34,7 +34,35 @@
 .toolbar button:hover:not(:disabled) { background: #ffffff; border-color: var(--gold); }
 .toolbar button.solid:hover:not(:disabled) { background: var(--gold-dark); }
 .toolbar button:disabled { opacity: 0.36; cursor: default; }
-.toolbar button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.toolbar button:focus-visible,
+.cover-open-btn:focus-visible,
+.cover-photo-btn:focus-visible,
+.edge-nav:focus-visible,
+.expand-btn:focus-visible,
+.toc-list button:focus-visible,
+.chip:focus-visible,
+.swatch:focus-visible,
+.step-btn:focus-visible,
+.hl-btn:focus-visible,
+.mic-btn:focus-visible,
+.footer-link-btn:focus-visible,
+.site-footer a:focus-visible,
+.close-actions button:focus-visible,
+.close-actions-secondary button:focus-visible,
+.policy-tab:focus-visible,
+.name-skip:focus-visible,
+.name-go:focus-visible,
+.name-danger:focus-visible,
+.focus-close:focus-visible,
+.sr-only:focus-visible + label,
+#cover-img-input:focus-visible + .cover-photo-btn {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.stepper-row:has(#cover-img-input:focus-visible) label[for="cover-img-input"] {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 
 .pager {
   margin: 0;
@@ -595,7 +623,7 @@
 }
 
 .flat .leaf.kind-cover {
-  min-height: 262mm;
+  min-height: 240mm;
   padding: 0;
   overflow: hidden;
   display: flex;
@@ -603,7 +631,7 @@
   justify-content: stretch;
 }
 .flat .leaf.kind-cover .cover-board {
-  min-height: 262mm;
+  min-height: 240mm;
   width: 100%;
 }
 .flat .leaf.kind-cover .cover-open-btn,

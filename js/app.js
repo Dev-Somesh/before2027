@@ -17,6 +17,12 @@ const prefs = {
 let hasAskedName = false;
 let saveTimer = null;
 let restoredFromStorage = false;
+let isRestoringPage = false;
+let isClearing = false;
+let pendingPrintIncludeCover = null;
+let bookResizeObserver = null;
+let lastObservedBookW = 0;
+let lastObservedBookH = 0;
 let audioCtx = null;
 let savedSelectionRange = null;
 let savedSelectionEditor = null;
@@ -24,6 +30,9 @@ let selTimer = null;
 let recognition = null;
 let isListening = false;
 let includeCoverInPrint = true;
+const modalOpeners = new Map();
+const MAX_COVER_FILE_BYTES = 10 * 1024 * 1024;
+const DICTATION_TOOLTIP = "Dictate using your microphone (uses browser speech recognition, which may process audio on vendor servers)";
 
 
 const sceneEl = document.getElementById("scene");
@@ -164,7 +173,7 @@ function answerRead(field, label, compact) {
       <div class="answer-head">
         <span class="answer-label">${label}</span>
       </div>
-      <div class="hand${compact ? " compact" : ""}">${html || " "}</div>
+      <div class="hand${compact ? " compact" : ""}" data-clarity-mask="true">${html || " "}</div>
     </div>`;
 }
 
@@ -181,7 +190,7 @@ function leafBody(page, mode) {
           <span class="corner br" aria-hidden="true"></span>
           <span class="cover-kicker">December 2026</span>
           <h1 class="cover-title">Before<br>2027</h1>
-          <p class="cover-script" data-name-subtitle>A quiet conversation with myself</p>
+          <p class="cover-script" data-name-subtitle data-clarity-mask="true">A quiet conversation with myself</p>
           <span class="cover-rule" aria-hidden="true"></span>
           <button type="button" class="cover-open-btn" data-action="open" data-no-flip="true">Open the diary</button>
           <button type="button" class="cover-photo-btn" data-action="pick-cover" data-no-flip="true">Add cover photo</button>
@@ -215,19 +224,19 @@ function leafBody(page, mode) {
       </div>
       ${makeHourglassSvg(mode === "edit" ? "hg-book-t" : "hg-flat-t", false)}
       <p class="eyebrow">December 2026</p>
-      <h1>Before 2027</h1>
-      <p class="script" data-name-subtitle>${subtitle}</p>
+      <h2 class="title-heading">Before 2027</h2>
+      <p class="script" data-name-subtitle data-clarity-mask="true">${subtitle}</p>
       <div class="banner">The 10 Reflection Questions</div>`;
   }
 
   if (page.kind === "letter") {
     const mood = mode === "edit"
       ? `<label class="moodline"><strong>Mood:</strong> <input data-field="mood" data-no-flip="true" data-clarity-mask="true" aria-label="Mood" placeholder="how do you feel?" autocomplete="off"></label>`
-      : `<span class="moodline"><strong>Mood:</strong> <span class="hand inline">${escapeHtml(state.mood || "") || "&nbsp;"}</span></span>`;
+      : `<span class="moodline"><strong>Mood:</strong> <span class="hand inline" data-clarity-mask="true">${escapeHtml(state.mood || "") || "&nbsp;"}</span></span>`;
     const dearName = prefs.name ? escapeHtml(prefs.name) : "Me";
     return `
       <div class="dateline"><span><strong>Date:</strong> December 2026</span>${mood}</div>
-      <p class="dear" data-name-dear>Dear ${dearName},</p>
+      <p class="dear" data-name-dear data-clarity-mask="true">Dear ${dearName},</p>
       ${prose(letter)}
       <p class="letter-sign">— With honesty, December 2026</p>`;
   }
@@ -270,7 +279,7 @@ function leafBody(page, mode) {
   return `
     ${makeHourglassSvg(mode === "edit" ? "hg-book-c" : "hg-flat-c", true)}
     <p class="script">See you in December 2027</p>
-    <p class="close-sign" data-name-sign>— ${signName}</p>
+    <p class="close-sign" data-name-sign data-clarity-mask="true">— ${signName}</p>
     ${closeActions}`;
 }
 
@@ -324,44 +333,68 @@ function autoGrowTextarea(el) {
 /* ---------- Custom Cover Photo (resized & stored locally on device) ---------- */
 
 function applyCoverImage() {
+  const validCover = Boolean(prefs.coverImage && isValidCoverImage(prefs.coverImage));
   const boards = bookEl.querySelectorAll(".page-cover[data-page-index='0'] .cover-board");
   boards.forEach((board) => {
-    if (prefs.coverImage) {
+    if (validCover) {
       board.classList.add("has-cover-img");
-      board.style.backgroundImage = `url("${prefs.coverImage}")`;
+      board.style.backgroundImage = `url("${escapeCssUrl(prefs.coverImage)}")`;
     } else {
       board.classList.remove("has-cover-img");
       board.style.backgroundImage = "";
     }
   });
-  if (coverImgRemove) coverImgRemove.hidden = !prefs.coverImage;
+  if (coverImgRemove) coverImgRemove.hidden = !validCover;
   const pickBtn = bookEl.querySelector('[data-action="pick-cover"]');
-  if (pickBtn) pickBtn.textContent = prefs.coverImage ? "Change cover photo" : "Add cover photo";
+  if (pickBtn) pickBtn.textContent = validCover ? "Change cover photo" : "Add cover photo";
 }
 
 function handleCoverImageFile(file) {
-  if (!file || !file.type.startsWith("image/")) {
+  const fileType = (file && file.type ? file.type : "").toLowerCase();
+  if (!file || !fileType.startsWith("image/")) {
     showToast("Please select a valid image file.");
     return;
   }
+  if (fileType === "image/svg+xml") {
+    showToast("SVG images aren't supported for cover photos. Choose a JPG, PNG, or WebP image.");
+    return;
+  }
+  if (file.size > MAX_COVER_FILE_BYTES) {
+    showToast("That image is too large (max 10 MB). Please choose a smaller photo.");
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => showToast("Could not read that image file.");
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const maxW = 900;
-      const maxH = 1125;
-      const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
-      const w = Math.max(1, Math.round(img.width * ratio));
-      const h = Math.max(1, Math.round(img.height * ratio));
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, w, h);
-      prefs.coverImage = canvas.toDataURL("image/jpeg", 0.78);
-      applyCoverImage();
-      saveToDeviceNow();
-      showToast("Cover photo saved privately on this device.");
+      try {
+        const maxW = 900;
+        const maxH = 1125;
+        const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+        const w = Math.max(1, Math.round(img.width * ratio));
+        const h = Math.max(1, Math.round(img.height * ratio));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+        if (!isValidCoverImage(dataUrl)) {
+          showToast("Cover photo is too large to save on this device. Try a simpler image.");
+          return;
+        }
+        prefs.coverImage = dataUrl;
+        applyCoverImage();
+        const saved = saveToDeviceNow();
+        showToast(
+          saved
+            ? "Cover photo saved privately on this device."
+            : "Cover photo applied, but storage is full — it may not persist after reload."
+        );
+      } catch (_) {
+        showToast("Could not process that cover photo.");
+      }
     };
     img.onerror = () => showToast("Could not load that image.");
     img.src = reader.result;
@@ -369,6 +402,118 @@ function handleCoverImageFile(file) {
   reader.readAsDataURL(file);
 }
 
+
+function getIsPortrait() {
+  return pageFlip ? pageFlip.getOrientation() === "portrait" : mobileQuery.matches;
+}
+
+function syncPortraitClass() {
+  document.body.classList.toggle("is-portrait", getIsPortrait());
+}
+
+function updatePageFlipLayout() {
+  if (!pageFlip || typeof pageFlip.update !== "function") return;
+  const prevRestoring = isRestoringPage;
+  isRestoringPage = true;
+  try {
+    pageFlip.update();
+  } catch (_) {
+    // Ignore layout update errors during resize transitions
+  } finally {
+    isRestoringPage = prevRestoring;
+  }
+}
+
+function isDiaryEmpty() {
+  return totalFilledCount() === 0 && !prefs.name.trim() && !prefs.coverImage;
+}
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  const selector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+  return Array.from(container.querySelectorAll(selector)).filter((el) => {
+    if (el.hidden || el.closest("[hidden]")) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+}
+
+function getOpenModals() {
+  return [printModal, policyModal, clearModal, nameModal, focusModal].filter((m) => m && !m.hidden);
+}
+
+function openModal(modalEl, initialFocusEl, options = {}) {
+  if (!modalEl) return;
+  if (!options.preserveOpener) {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !modalEl.contains(active)) {
+      modalOpeners.set(modalEl, active);
+    }
+  }
+  modalEl.hidden = false;
+  document.body.classList.add("modal-open");
+  setTimeout(() => {
+    if (modalEl.hidden) return;
+    const target = initialFocusEl && !initialFocusEl.hidden ? initialFocusEl : getFocusableElements(modalEl)[0];
+    if (target && typeof target.focus === "function") target.focus();
+  }, 40);
+}
+
+function closeModal(modalEl, options = {}) {
+  if (!modalEl) return;
+  const restoreFocus = options.restoreFocus !== false;
+  modalEl.hidden = true;
+  if (getOpenModals().length === 0) {
+    document.body.classList.remove("modal-open");
+  }
+  const opener = modalOpeners.get(modalEl);
+  modalOpeners.delete(modalEl);
+  if (restoreFocus && opener && opener.isConnected && !opener.closest("[hidden]") && typeof opener.focus === "function") {
+    opener.focus();
+  }
+}
+
+function handleModalFocusTrap(event) {
+  if (event.key !== "Tab") return;
+  const openModals = getOpenModals();
+  if (openModals.length === 0) return;
+  const modal = openModals[0];
+  const focusables = getFocusableElements(modal);
+  if (focusables.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey) {
+    if (active === first || !modal.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !modal.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function renderPrintPreview(includeCover) {
+  buildFlat(includeCover);
+  printPreviewScroll.innerHTML = flat.innerHTML
+    .replaceAll('id="hg-flat-', 'id="hg-prev-')
+    .replaceAll("url(#hg-flat-", "url(#hg-prev-");
+}
+
+function openPrintPreviewModal() {
+  const opener = document.activeElement;
+  openPrintPreview();
+  if (!printModal.hidden) {
+    if (opener instanceof HTMLElement && !printModal.contains(opener)) {
+      modalOpeners.set(printModal, opener);
+    }
+    openModal(printModal, printCancel, { preserveOpener: true });
+  }
+}
 
 function applyPrefs() {
   const root = document.documentElement;
@@ -378,6 +523,7 @@ function applyPrefs() {
 
   root.style.setProperty("--answer-font", FONT_MAP[prefs.font] || FONT_MAP.hand);
   root.style.setProperty("--body-font", BODY_FONT_MAP[prefs.font] || BODY_FONT_MAP.hand);
+  root.style.setProperty("--ink-choice", prefs.ink);
   root.style.setProperty("--answer-ink", prefs.ink);
   root.style.setProperty("--answer-hl", prefs.hl);
   root.style.setProperty("--answer-size", `${prefs.textSize}px`);
@@ -386,11 +532,22 @@ function applyPrefs() {
   root.style.setProperty("--focus-size", `${focusSize}px`);
   root.style.setProperty("--focus-lh", `${focusLH}px`);
   root.style.setProperty("--focus-lh-rule", `${focusLH - 1}px`);
-  root.style.setProperty("--book-scale", String(prefs.immersive ? computeImmersiveScale() : prefs.zoom));
 
-  document.body.classList.toggle("is-wide", prefs.wide && !prefs.immersive);
-  document.body.classList.toggle("is-immersive", prefs.immersive);
+  const nextWide = prefs.wide && !prefs.immersive;
+  const nextImmersive = prefs.immersive;
+  const prevWide = document.body.classList.contains("is-wide");
+  const prevImmersive = document.body.classList.contains("is-immersive");
+
+  document.body.classList.toggle("is-wide", nextWide);
+  document.body.classList.toggle("is-immersive", nextImmersive);
   document.body.classList.toggle("theme-evening", prefs.theme === "evening");
+
+  if (prevWide !== nextWide || prevImmersive !== nextImmersive) {
+    updatePageFlipLayout();
+    syncPortraitClass();
+  }
+
+  root.style.setProperty("--book-scale", String(prefs.immersive ? computeImmersiveScale() : prefs.zoom));
 
   if (themeRow) {
     themeRow.querySelectorAll("[data-theme]").forEach((btn) => {
@@ -405,6 +562,8 @@ function applyPrefs() {
   zoomVal.textContent = prefs.immersive
     ? "Full"
     : `${Math.round(prefs.zoom * 100)}%`;
+  zoomOutBtn.disabled = prefs.immersive;
+  zoomInBtn.disabled = prefs.immersive;
 
   fullscreenBtn.classList.toggle("is-active", prefs.immersive);
   fullscreenBtn.setAttribute("aria-pressed", String(prefs.immersive));
@@ -417,13 +576,19 @@ function applyPrefs() {
   }
 
   fontChips.querySelectorAll("[data-font]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.font === prefs.font);
+    const active = btn.dataset.font === prefs.font;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
   });
   inkSwatches.querySelectorAll("[data-ink]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.ink === prefs.ink);
+    const active = btn.dataset.ink === prefs.ink;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
   });
   hlSwatches.querySelectorAll("[data-hl]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.hl === prefs.hl);
+    const active = btn.dataset.hl === prefs.hl;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
   });
 
   fitBtn.classList.toggle("is-active", !prefs.wide);
@@ -442,7 +607,7 @@ function applyPrefs() {
 function computeImmersiveScale() {
   const rawW = bookEl.offsetWidth || 880;
   const rawH = bookEl.offsetHeight || 550;
-  const isPortrait = pageFlip ? pageFlip.getOrientation() === "portrait" : mobileQuery.matches;
+  const isPortrait = getIsPortrait();
   const isSingleCover = !isPortrait && (currentPage === 0 || currentPage >= bookPages.length - 1);
 
   const availW = Math.max(280, window.innerWidth - (isPortrait ? 16 : 96));
@@ -485,8 +650,7 @@ function requestOpenDiary() {
   if (!hasAskedName && currentPage === 0) {
     hasAskedName = true;
     nameInput.value = prefs.name;
-    nameModal.hidden = false;
-    setTimeout(() => nameInput.focus(), 40);
+    openModal(nameModal, nameInput);
     return;
   }
   flipNext();
@@ -494,13 +658,21 @@ function requestOpenDiary() {
 
 function finishNamePrompt(saveName) {
   if (saveName) {
-    prefs.name = nameInput.value.trim().slice(0, 40);
+    prefs.name = sanitizeName(nameInput.value);
     applyName();
   }
   hasAskedName = true;
-  saveToDeviceNow();
-  nameModal.hidden = true;
-  if (currentPage === 0) flipNext();
+  const saved = saveToDeviceNow();
+  if (!saved) {
+    showToast("Storage is full — your name may not persist after reload.");
+  }
+  const willFlip = currentPage === 0;
+  closeModal(nameModal, { restoreFocus: !willFlip });
+  if (willFlip) flipNext();
+}
+
+function dismissNameModal() {
+  closeModal(nameModal);
 }
 
 function safeFileName(ext) {
@@ -539,7 +711,7 @@ function updateProgress() {
 }
 
 function renderToc() {
-  const isPortrait = pageFlip ? pageFlip.getOrientation() === "portrait" : mobileQuery.matches;
+  const isPortrait = getIsPortrait();
   const activeIndices = isPortrait || currentPage === 0 || currentPage === bookPages.length - 1
     ? [currentPage]
     : [currentPage % 2 === 1 ? currentPage : currentPage - 1, currentPage % 2 === 1 ? currentPage + 1 : currentPage];
@@ -569,7 +741,8 @@ function renderToc() {
 function updateChrome() {
   const isCover = currentPage === 0;
   const isBack = currentPage >= bookPages.length - 1;
-  const isPortrait = pageFlip ? pageFlip.getOrientation() === "portrait" : mobileQuery.matches;
+  const isPortrait = getIsPortrait();
+  syncPortraitClass();
 
   sceneEl.classList.toggle("is-front-cover", !isPortrait && isCover);
   sceneEl.classList.toggle("is-back-cover", !isPortrait && isBack);
@@ -692,6 +865,23 @@ function showHighlightMenuAt(range, editor, preferX, preferY) {
   hlMenu.style.top = `${clampedY}px`;
 }
 
+function unwrapMarkElement(markEl) {
+  const parent = markEl.parentNode;
+  if (!parent) return;
+  while (markEl.firstChild) parent.insertBefore(markEl.firstChild, markEl);
+  parent.removeChild(markEl);
+}
+
+function fragmentHasVisibleContent(fragment) {
+  return Boolean((fragment.textContent && fragment.textContent.length > 0) || fragment.querySelector("br, mark"));
+}
+
+function findEnclosingMark(node, editor) {
+  const el = node && node.nodeType === 1 ? node : node && node.parentElement;
+  const mark = el && el.closest ? el.closest("mark.hl-mark") : null;
+  return mark && editor.contains(mark) ? mark : null;
+}
+
 function applyHighlightColor(color) {
   if (!savedSelectionRange || !savedSelectionEditor) { hideHighlightMenu(); return; }
   const editor = savedSelectionEditor;
@@ -700,20 +890,54 @@ function applyHighlightColor(color) {
   sel.addRange(savedSelectionRange);
 
   if (color === "clear") {
-    const fragment = savedSelectionRange.extractContents();
-    const cleaned = fragment.cloneNode(true);
-    cleaned.querySelectorAll("mark.hl-mark").forEach((m) => {
-      const parent = m.parentNode;
-      while (m.firstChild) parent.insertBefore(m.firstChild, m);
-      parent.removeChild(m);
-    });
-    savedSelectionRange.insertNode(cleaned);
-    const ancestor = savedSelectionRange.commonAncestorContainer;
-    const ancestorMark = (ancestor.nodeType === 1 ? ancestor : ancestor.parentElement)?.closest("mark.hl-mark");
-    if (ancestorMark && editor.contains(ancestorMark)) {
-      const p = ancestorMark.parentNode;
-      while (ancestorMark.firstChild) p.insertBefore(ancestorMark.firstChild, ancestorMark);
-      p.removeChild(ancestorMark);
+    const startMark = findEnclosingMark(savedSelectionRange.startContainer, editor);
+    const endMark = findEnclosingMark(savedSelectionRange.endContainer, editor);
+
+    if (startMark && startMark === endMark) {
+      const bg = startMark.style.backgroundColor;
+      const beforeRange = document.createRange();
+      beforeRange.setStart(startMark, 0);
+      beforeRange.setEnd(savedSelectionRange.startContainer, savedSelectionRange.startOffset);
+
+      const afterRange = document.createRange();
+      afterRange.setStart(savedSelectionRange.endContainer, savedSelectionRange.endOffset);
+      afterRange.setEnd(startMark, startMark.childNodes.length);
+
+      const beforeFrag = beforeRange.cloneContents();
+      const middleFrag = savedSelectionRange.cloneContents();
+      const afterFrag = afterRange.cloneContents();
+
+      middleFrag.querySelectorAll("mark.hl-mark").forEach(unwrapMarkElement);
+
+      const replacements = [];
+      if (fragmentHasVisibleContent(beforeFrag)) {
+        const beforeMark = document.createElement("mark");
+        beforeMark.className = "hl-mark";
+        if (bg) beforeMark.style.backgroundColor = bg;
+        beforeMark.appendChild(beforeFrag);
+        replacements.push(beforeMark);
+      }
+      replacements.push(middleFrag);
+      if (fragmentHasVisibleContent(afterFrag)) {
+        const afterMark = document.createElement("mark");
+        afterMark.className = "hl-mark";
+        if (bg) afterMark.style.backgroundColor = bg;
+        afterMark.appendChild(afterFrag);
+        replacements.push(afterMark);
+      }
+      startMark.replaceWith(...replacements);
+    } else {
+      const fragment = savedSelectionRange.extractContents();
+      fragment.querySelectorAll("mark.hl-mark").forEach(unwrapMarkElement);
+      const remainingMark = findEnclosingMark(savedSelectionRange.startContainer, editor);
+      if (remainingMark && remainingMark.parentNode) {
+        remainingMark.parentNode.insertBefore(fragment, remainingMark.nextSibling);
+        if (!remainingMark.textContent && !remainingMark.querySelector("br")) {
+          remainingMark.remove();
+        }
+      } else {
+        savedSelectionRange.insertNode(fragment);
+      }
     }
   } else {
     const mark = document.createElement("mark");
@@ -728,6 +952,10 @@ function applyHighlightColor(color) {
   if (editor === focusTextarea && activeFocusField) {
     state[activeFocusField] = editor.innerText.replace(/\n{3,}/g, "\n\n").trimEnd();
     stateHtml[activeFocusField] = sanitizeAnswerHtml(editor.innerHTML);
+    if (!state[activeFocusField].trim()) {
+      state[activeFocusField] = "";
+      stateHtml[activeFocusField] = "";
+    }
     bookEl.querySelectorAll(`[data-field="${activeFocusField}"]`).forEach(hydrateEditor);
     updateFocusStats();
     updateProgress();
@@ -756,13 +984,18 @@ function bindPageInteractionGuards() {
     bookEl.addEventListener(type, stopForControls, { capture: true, passive: true });
   }
 
+  bookEl.addEventListener("pointerdown", () => {
+    if (pageFlip) ensurePageFlipBounds();
+  }, { capture: true, passive: true });
+
   bookEl.addEventListener("click", (event) => {
     const actionBtn = event.target.closest("[data-action]");
     if (actionBtn) {
+      closePopovers();
       event.stopPropagation();
       if (actionBtn.dataset.action === "open") requestOpenDiary();
       if (actionBtn.dataset.action === "pick-cover") coverImgInput.click();
-      if (actionBtn.dataset.action === "print") openPrintPreview();
+      if (actionBtn.dataset.action === "print") openPrintPreviewModal();
       if (actionBtn.dataset.action === "download-html") downloadHtmlDiary();
       if (actionBtn.dataset.action === "remind-ics") downloadCalendarReminder();
       if (actionBtn.dataset.action === "share") shareDiary();
@@ -770,11 +1003,13 @@ function bindPageInteractionGuards() {
     }
     const expandBtn = event.target.closest("[data-expand]");
     if (expandBtn) {
+      closePopovers();
       event.stopPropagation();
       openFocusEditor(expandBtn.dataset.expand);
       return;
     }
     if (isControl(event.target)) {
+      closePopovers();
       event.stopPropagation();
     }
   }, { capture: true });
@@ -830,23 +1065,40 @@ function initBook() {
       });
 
       pageFlip.loadFromHTML(bookEl.querySelectorAll(".page"));
+      pageFlip.on("init", () => {
+        updatePageFlipLayout();
+        syncPortraitClass();
+        updateChrome();
+      });
       pageFlip.on("changeState", (event) => {
-        if (event.data === "flipping") playPageTurnSound();
+        if (event.data === "flipping" && !isRestoringPage && !isClearing) {
+          playPageTurnSound();
+        }
       });
       pageFlip.on("flip", (event) => {
         currentPage = event.data;
-        playPageTurnSound();
         hideHighlightMenu();
         updateChrome();
-        scheduleSave();
+        if (!isRestoringPage && !isClearing) {
+          scheduleSave();
+        }
       });
       pageFlip.on("changeOrientation", () => {
+        syncPortraitClass();
         updateChrome();
       });
       if (currentPage > 0 && typeof pageFlip.turnToPage === "function") {
-        try { pageFlip.turnToPage(currentPage); } catch (_) {}
+        isRestoringPage = true;
+        try {
+          pageFlip.turnToPage(currentPage);
+        } catch (_) {
+          // Ignore invalid initial turn
+        } finally {
+          isRestoringPage = false;
+        }
       }
       usingFallback = false;
+      observeBookResize();
     } catch (_) {
       pageFlip = null;
       usingFallback = true;
@@ -876,29 +1128,83 @@ function renderFallbackView() {
   applyCoverImage();
 }
 
+function ensurePageFlipBounds() {
+  if (!pageFlip || typeof pageFlip.getBoundsRect !== "function") return;
+  const br = pageFlip.getBoundsRect();
+  if (!br || (br.width > 0 && br.height > 0)) return;
+  updatePageFlipLayout();
+  syncPortraitClass();
+  updateChrome();
+}
+
+function observeBookResize() {
+  if (typeof ResizeObserver === "undefined" || !pageFlip) return;
+  if (bookResizeObserver) {
+    bookResizeObserver.disconnect();
+    bookResizeObserver = null;
+  }
+  lastObservedBookW = Math.round(bookEl.offsetWidth);
+  lastObservedBookH = Math.round(bookEl.offsetHeight);
+  bookResizeObserver = new ResizeObserver((entries) => {
+    if (!pageFlip || isRestoringPage || isClearing) return;
+    const entry = entries[0];
+    const rect = entry && entry.contentRect;
+    const w = Math.round(rect ? rect.width : bookEl.offsetWidth);
+    const h = Math.round(rect ? rect.height : bookEl.offsetHeight);
+    const wasZero = lastObservedBookW === 0 || lastObservedBookH === 0;
+    const nowPositive = w > 0 && h > 0;
+    const changed = Math.abs(w - lastObservedBookW) > 1 || Math.abs(h - lastObservedBookH) > 1;
+    const br = typeof pageFlip.getBoundsRect === "function" ? pageFlip.getBoundsRect() : null;
+    const boundsZero = Boolean(br && (br.width === 0 || br.height === 0));
+    lastObservedBookW = w;
+    lastObservedBookH = h;
+    if (nowPositive && (wasZero || boundsZero || changed)) {
+      updatePageFlipLayout();
+      syncPortraitClass();
+      updateChrome();
+    }
+  });
+  bookResizeObserver.observe(bookEl);
+}
+
+function refreshPageFlipBounds() {
+  if (!pageFlip) return;
+  updatePageFlipLayout();
+  syncPortraitClass();
+  updateChrome();
+}
+
 function flipNext() {
   closePopovers();
-  playPageTurnSound();
   if (pageFlip) {
+    ensurePageFlipBounds();
     pageFlip.flipNext();
   } else {
     const step = (currentPage === 0 || mobileQuery.matches) ? 1 : 2;
-    currentPage = Math.min(bookPages.length - 1, currentPage + step);
+    const next = Math.min(bookPages.length - 1, currentPage + step);
+    if (next !== currentPage) playPageTurnSound();
+    currentPage = next;
+    hideHighlightMenu();
     renderFallbackView();
     updateChrome();
+    if (!isRestoringPage && !isClearing) scheduleSave();
   }
 }
 
 function flipPrev() {
   closePopovers();
-  playPageTurnSound();
   if (pageFlip) {
+    ensurePageFlipBounds();
     pageFlip.flipPrev();
   } else {
     const step = (currentPage === 1 || mobileQuery.matches) ? 1 : 2;
-    currentPage = Math.max(0, currentPage - step);
+    const prev = Math.max(0, currentPage - step);
+    if (prev !== currentPage) playPageTurnSound();
+    currentPage = prev;
+    hideHighlightMenu();
     renderFallbackView();
     updateChrome();
+    if (!isRestoringPage && !isClearing) scheduleSave();
   }
 }
 
@@ -906,11 +1212,15 @@ function goToPage(index) {
   closePopovers();
   const clamped = Math.max(0, Math.min(bookPages.length - 1, index));
   if (pageFlip) {
+    ensurePageFlipBounds();
     pageFlip.flip(clamped);
   } else {
+    if (clamped !== currentPage) playPageTurnSound();
     currentPage = clamped;
+    hideHighlightMenu();
     renderFallbackView();
     updateChrome();
+    if (!isRestoringPage && !isClearing) scheduleSave();
   }
 }
 
@@ -938,8 +1248,7 @@ function openFocusEditor(field) {
     ? sanitizeAnswerHtml(stateHtml[field])
     : escapeHtml(state[field] || "");
   updateFocusStats();
-  focusModal.hidden = false;
-  setTimeout(() => focusTextarea.focus(), 40);
+  openModal(focusModal, focusTextarea);
 }
 
 function updateFocusStats() {
@@ -1024,13 +1333,15 @@ function closeFocusEditor() {
   hideHighlightMenu();
   updateProgress();
   scheduleSave();
-  focusModal.hidden = true;
+  closeModal(focusModal);
   activeFocusField = null;
 }
 
 
 function clearAllAnswers() {
   clearTimeout(saveTimer);
+  saveTimer = null;
+  isClearing = true;
   for (const key of fields) {
     state[key] = "";
     stateHtml[key] = "";
@@ -1054,20 +1365,38 @@ function clearAllAnswers() {
   applyCoverImage();
   closePopovers();
   hideHighlightMenu();
-  if (clearModal) clearModal.hidden = true;
-  if (saveBadge) saveBadge.textContent = "Blank diary";
-  goToPage(0);
+  if (clearModal && !clearModal.hidden) closeModal(clearModal);
+
+  try {
+    if (pageFlip && typeof pageFlip.turnToPage === "function") {
+      pageFlip.turnToPage(0);
+      currentPage = 0;
+    } else {
+      currentPage = 0;
+      renderFallbackView();
+    }
+  } catch (_) {
+    currentPage = 0;
+    if (!pageFlip) renderFallbackView();
+  } finally {
+    isClearing = false;
+  }
+
   updateChrome();
+  if (saveBadge) {
+    saveBadge.classList.remove("is-saving");
+    saveBadge.textContent = "Blank diary";
+  }
   showToast("Cleared everything — your diary is blank.");
 }
 
 function openClearModal() {
   closePopovers();
-  if (totalFilledCount() === 0 && !prefs.name.trim() && !prefs.coverImage) {
+  if (isDiaryEmpty()) {
     showToast("Your diary is already blank.");
     return;
   }
-  clearModal.hidden = false;
+  openModal(clearModal, clearModalCancel);
 }
 
 /* ---------- Events ---------- */
@@ -1093,7 +1422,13 @@ styleBtn.addEventListener("click", (event) => {
 });
 
 styleNameInput.addEventListener("input", () => {
-  prefs.name = styleNameInput.value.slice(0, 40);
+  prefs.name = styleNameInput.value.replace(/[\r\n\x00-\x1f\x7f]/g, "").slice(0, 40);
+  applyName();
+  scheduleSave();
+});
+
+styleNameInput.addEventListener("change", () => {
+  prefs.name = sanitizeName(styleNameInput.value);
   applyName();
   scheduleSave();
 });
@@ -1176,6 +1511,7 @@ resetStyleBtn.addEventListener("click", () => {
   prefs.zoom = 1;
   prefs.wide = false;
   prefs.sound = true;
+  prefs.theme = "day";
   applyPrefs();
   scheduleSave();
   showToast("Reset writing & view style to default.");
@@ -1202,8 +1538,12 @@ if (coverImgRemove) {
   coverImgRemove.addEventListener("click", () => {
     prefs.coverImage = "";
     applyCoverImage();
-    saveToDeviceNow();
-    showToast("Removed custom cover photo.");
+    const saved = saveToDeviceNow();
+    showToast(
+      saved
+        ? "Removed custom cover photo."
+        : "Removed cover photo, but storage could not be updated."
+    );
   });
 }
 
@@ -1231,28 +1571,28 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 window.addEventListener("resize", () => {
+  syncPortraitClass();
   if (prefs.immersive) syncImmersiveScale();
 });
 
 nameGo.addEventListener("click", () => finishNamePrompt(true));
 nameSkip.addEventListener("click", () => finishNamePrompt(false));
-nameBackdrop.addEventListener("click", () => finishNamePrompt(false));
+nameBackdrop.addEventListener("click", dismissNameModal);
 nameInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") { event.preventDefault(); finishNamePrompt(true); }
-  if (event.key === "Escape") { event.preventDefault(); finishNamePrompt(false); }
+  if (event.key === "Escape") { event.preventDefault(); dismissNameModal(); }
 });
 
-printBtn.addEventListener("click", openPrintPreview);
-printCancel.addEventListener("click", () => { printModal.hidden = true; });
-printBackdrop.addEventListener("click", () => { printModal.hidden = true; });
+printBtn.addEventListener("click", openPrintPreviewModal);
+printCancel.addEventListener("click", () => closeModal(printModal));
+printBackdrop.addEventListener("click", () => closeModal(printModal));
 printIncludeCover.addEventListener("change", () => {
-  includeCoverInPrint = printIncludeCover.checked;
-  buildFlat();
-  printPreviewScroll.innerHTML = flat.innerHTML;
+  renderPrintPreview(printIncludeCover.checked);
 });
 printConfirm.addEventListener("click", () => {
-  printModal.hidden = true;
-  buildFlat();
+  pendingPrintIncludeCover = Boolean(printIncludeCover.checked);
+  closeModal(printModal);
+  buildFlat(pendingPrintIncludeCover);
   setTimeout(() => window.print(), 120);
 });
 
@@ -1295,8 +1635,8 @@ tocList.addEventListener("click", (event) => {
 
 clearBtn.addEventListener("click", (event) => {
   event.stopPropagation();
-  if (totalFilledCount() === 0) {
-    showToast("There are no answers to clear yet.");
+  if (isDiaryEmpty()) {
+    showToast("Your diary is already blank.");
     return;
   }
   clearBtn.hidden = true;
@@ -1328,31 +1668,50 @@ dlHtmlBtn.addEventListener("click", () => { downloadHtmlDiary(); });
 dlTxtBtn.addEventListener("click", () => { downloadTextDiary(); });
 
 toolbarClearBtn.addEventListener("click", openClearModal);
-clearModalCancel.addEventListener("click", () => { clearModal.hidden = true; });
-clearBackdrop.addEventListener("click", () => { clearModal.hidden = true; });
+clearModalCancel.addEventListener("click", () => closeModal(clearModal));
+clearBackdrop.addEventListener("click", () => closeModal(clearModal));
 clearModalConfirm.addEventListener("click", clearAllAnswers);
 
-function openPolicyModal(tab) {
+function openPolicyModal(tab, moveTabFocus = false) {
   const showTerms = tab === "terms";
   policyTitle.textContent = showTerms ? "Terms of Use" : "Privacy Policy";
   policyBodyPrivacy.hidden = showTerms;
   policyBodyTerms.hidden = !showTerms;
+  let activeTabBtn = null;
   policyModal.querySelectorAll("[data-policy-tab]").forEach((btn) => {
     const active = btn.dataset.policyTab === (showTerms ? "terms" : "privacy");
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", String(active));
+    btn.setAttribute("tabindex", active ? "0" : "-1");
+    if (active) activeTabBtn = btn;
   });
-  policyModal.hidden = false;
+  if (policyModal.hidden) {
+    openModal(policyModal, activeTabBtn || policyClose);
+  } else if (moveTabFocus && activeTabBtn) {
+    activeTabBtn.focus();
+  }
 }
 
 document.querySelectorAll("[data-policy]").forEach((btn) => {
   btn.addEventListener("click", () => openPolicyModal(btn.dataset.policy));
 });
-policyModal.querySelectorAll("[data-policy-tab]").forEach((btn) => {
+const policyTabButtons = Array.from(policyModal.querySelectorAll("[data-policy-tab]"));
+policyTabButtons.forEach((btn, idx) => {
   btn.addEventListener("click", () => openPolicyModal(btn.dataset.policyTab));
+  btn.addEventListener("keydown", (event) => {
+    let nextIdx = -1;
+    if (event.key === "ArrowRight") nextIdx = (idx + 1) % policyTabButtons.length;
+    if (event.key === "ArrowLeft") nextIdx = (idx - 1 + policyTabButtons.length) % policyTabButtons.length;
+    if (event.key === "Home") nextIdx = 0;
+    if (event.key === "End") nextIdx = policyTabButtons.length - 1;
+    if (nextIdx >= 0) {
+      event.preventDefault();
+      openPolicyModal(policyTabButtons[nextIdx].dataset.policyTab, true);
+    }
+  });
 });
-policyClose.addEventListener("click", () => { policyModal.hidden = true; });
-policyBackdrop.addEventListener("click", () => { policyModal.hidden = true; });
+policyClose.addEventListener("click", () => closeModal(policyModal));
+policyBackdrop.addEventListener("click", () => closeModal(policyModal));
 
 document.addEventListener("contextmenu", (event) => {
   const ed = event.target.closest && event.target.closest('[contenteditable="true"]');
@@ -1414,12 +1773,16 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Tab") {
+    handleModalFocusTrap(event);
+    return;
+  }
   if (event.key === "Escape") {
-    if (!printModal.hidden) { printModal.hidden = true; return; }
-    if (!policyModal.hidden) { policyModal.hidden = true; return; }
+    if (!printModal.hidden) { closeModal(printModal); return; }
+    if (!policyModal.hidden) { closeModal(policyModal); return; }
     if (!hlMenu.hidden) { hideHighlightMenu(); return; }
-    if (!clearModal.hidden) { clearModal.hidden = true; return; }
-    if (!nameModal.hidden) { finishNamePrompt(false); return; }
+    if (!clearModal.hidden) { closeModal(clearModal); return; }
+    if (!nameModal.hidden) { dismissNameModal(); return; }
     if (!focusModal.hidden) { closeFocusEditor(); return; }
     if (!tocPanel.hidden || !downloadPanel.hidden || !stylePanel.hidden) { closePopovers(); return; }
     if (prefs.immersive) {
@@ -1440,7 +1803,12 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") flipPrev();
 });
 
-window.addEventListener("beforeprint", buildFlat);
+window.addEventListener("beforeprint", () => {
+  buildFlat(pendingPrintIncludeCover !== null ? pendingPrintIncludeCover : includeCoverInPrint);
+});
+window.addEventListener("afterprint", () => {
+  pendingPrintIncludeCover = null;
+});
 window.addEventListener("pagehide", () => { if (saveTimer) saveToDeviceNow(); });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && saveTimer) saveToDeviceNow();
@@ -1451,11 +1819,18 @@ mobileQuery.addEventListener("change", () => {
   updateChrome();
 });
 
+if (micBtn) {
+  micBtn.title = DICTATION_TOOLTIP;
+}
 loadFromDevice();
 initBook();
 applyPrefs();
 applyName();
-applyCoverImage();
+if (document.readyState === "complete") {
+  refreshPageFlipBounds();
+} else {
+  window.addEventListener("load", refreshPageFlipBounds, { once: true });
+}
 if (restoredFromStorage) {
   showToast("Restored your saved diary from this device.");
 }

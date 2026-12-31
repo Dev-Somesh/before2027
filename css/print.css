@@ -1,4 +1,4 @@
-/* ---------- CSS Fallback Mode (if CDN is blocked) ---------- */
+/* ---------- CSS Fallback Mode (if StPageFlip fails to load) ---------- */
 
 .book.is-fallback {
   display: flex;
@@ -111,8 +111,8 @@
     height: auto;
     min-height: 0;
   }
-  .scene.is-front-cover,
-  .scene.is-back-cover {
+  body:not(.is-wide) .scene.is-front-cover,
+  body:not(.is-wide) .scene.is-back-cover {
     --cover-shift: 0%;
   }
   body.is-wide .scene {
@@ -154,6 +154,13 @@
   .flat .kind-close .leaf-inner { min-height: 760px; }
 }
 
+@media (max-width: 564px) {
+  .scene.is-front-cover,
+  .scene.is-back-cover {
+    --cover-shift: 0%;
+  }
+}
+
 /* ---------- Print / PDF ---------- */
 
 @page {
@@ -168,7 +175,7 @@
   .flat { display: block !important; width: 100%; }
   .flat .leaf {
     width: 100% !important;
-    min-height: 262mm;
+    min-height: 240mm;
     height: auto !important;
     box-shadow: none !important;
     border-radius: 0 !important;
@@ -180,8 +187,7 @@
   }
   .flat .leaf.kind-title,
   .flat .leaf.kind-close,
-  .flat .leaf.kind-letter,
-  .flat .leaf.kind-promise {
+  .flat .leaf.kind-letter {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -196,7 +202,7 @@
   }
   .flat .kind-title .leaf-inner,
   .flat .kind-close .leaf-inner {
-    min-height: 248mm !important;
+    min-height: 230mm !important;
   }
   .flat .hand:not(.inline) {
     min-height: 340px;

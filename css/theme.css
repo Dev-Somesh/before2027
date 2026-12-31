@@ -5,7 +5,6 @@
   --ink-soft: #595248;
   --gold: #796631;          /* Canva exact title, script & pill heading color */
   --gold-dark: #5e4f24;
-  --gold-soft: rgba(121, 102, 49, 0.22);
   --paper: #ffffff;         /* Canva exact crisp white page canvas */
   --paper-shade: #fcfaf7;   /* Gentle left-page warmth */
   --paper-header: #faf6ee;  /* Canva watercolor paper base */
@@ -17,16 +16,16 @@
   --coral: #e88782;         /* Canva ribbon accent */
   --line: rgba(0, 0, 0, 0.26);
   --desk: #efe7dc;
-  --desk-edge: #e2d5c4;
   --serif: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --display: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
   --script: "Great Vibes", "Segoe Script", "Brush Script MT", cursive;
   --hand: "Caveat", "Segoe Script", cursive;
   --mono: "Courier Prime", "Courier New", monospace;
 
-  /* Dynamic user-customizable writing & view preferences (in-memory only) */
+  /* Dynamic user-customizable writing & view preferences (saved in localStorage) */
   --answer-font: var(--hand);
   --body-font: var(--serif);
+  --ink-choice: #171717;
   --answer-ink: #171717;
   --answer-hl: transparent;
   --answer-size: 23px;
@@ -87,6 +86,23 @@ button { cursor: pointer; }
   color: var(--gold);
 }
 
+/* Visually hidden but keyboard- & screen-reader-accessible */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
 
 /* ---------- Warm Evening / Lamp Reading Theme ---------- */
 
@@ -96,7 +112,6 @@ body.theme-evening {
   --ink-soft: #b2a28c;
   --gold: #d2b46a;
   --gold-dark: #e2c886;
-  --gold-soft: rgba(210, 180, 106, 0.25);
   --paper: #28221c;
   --paper-shade: #231e19;
   --paper-header: #2d261f;
@@ -107,7 +122,6 @@ body.theme-evening {
   --wash-almond: #433728;
   --line: rgba(235, 218, 188, 0.22);
   --desk: #171310;
-  --desk-edge: #0f0c0a;
   --answer-ink: #f0e6d6;
 }
 
@@ -160,12 +174,78 @@ body.theme-evening .toolbar button {
   color: var(--ink);
   border-color: rgba(210, 180, 106, 0.32);
 }
+body.theme-evening .toolbar button:hover:not(:disabled) {
+  background: #3d342a;
+  color: var(--ink);
+  border-color: var(--gold);
+}
+body.theme-evening .toolbar button.is-active {
+  background: var(--banner);
+  border-color: var(--gold);
+  color: var(--gold-dark);
+}
+body.theme-evening .toolbar button.danger-pill {
+  color: #f09a92;
+  border-color: rgba(240, 154, 146, 0.42);
+}
+body.theme-evening .toolbar button.danger-pill:hover:not(:disabled) {
+  background: rgba(232, 135, 130, 0.16);
+  color: #ffd3ce;
+  border-color: #f09a92;
+}
 body.theme-evening .toolbar button.solid,
 body.theme-evening .cover-open-btn,
 body.theme-evening .name-go,
-body.theme-evening .focus-close {
+body.theme-evening .focus-close,
+body.theme-evening .toast,
+body.theme-evening .expand-btn:hover,
+body.theme-evening .close-actions button.solid {
   background: var(--gold);
   color: #1c1610;
+}
+body.theme-evening .toolbar button.solid:hover:not(:disabled),
+body.theme-evening .close-actions button.solid:hover {
+  background: var(--gold-dark);
+  color: #1c1610;
+}
+body.theme-evening .close-actions button {
+  background: #332b23;
+  color: var(--gold-dark);
+  border-color: rgba(210, 180, 106, 0.45);
+}
+body.theme-evening .close-actions button:hover {
+  background: #3d342a;
+  border-color: var(--gold);
+}
+body.theme-evening .policy-tab.is-active {
+  background: #27211b;
+  color: var(--gold-dark);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+}
+body.theme-evening .hl-clear {
+  background: #352d24;
+  color: var(--ink);
+  border-color: rgba(210, 180, 106, 0.35);
+}
+body.theme-evening .danger-link {
+  color: #f09a92 !important;
+}
+body.theme-evening .danger-link:hover {
+  background: rgba(232, 135, 130, 0.16) !important;
+  color: #ffd3ce !important;
+}
+body.theme-evening .confirm-row {
+  color: #f09a92;
+}
+body.theme-evening .ruled-input:empty::before,
+body.theme-evening .focus-textarea:empty::before {
+  color: #b2a28c;
+}
+body.theme-evening .focus-backdrop {
+  background: rgba(15, 12, 9, 0.78);
+}
+body.theme-evening .name-input {
+  border-bottom-color: var(--gold);
 }
 body.theme-evening .chip,
 body.theme-evening .step-btn,
@@ -180,22 +260,100 @@ body.theme-evening .step-btn.is-active {
 }
 body.theme-evening mark.hl-mark { color: #1b1610; }
 body.theme-evening .moodline input { border-bottom-color: var(--gold); }
-body.theme-evening .edge-nav { background: rgba(40, 34, 28, 0.88); }
+body.theme-evening .edge-nav,
+body.theme-evening.is-immersive .edge-nav { background: rgba(40, 34, 28, 0.88); }
+body.theme-evening .edge-nav:hover:not(:disabled) {
+  background: #3d342a;
+  border-color: var(--gold);
+  color: var(--gold-dark);
+}
 body.theme-evening.is-immersive .toolbar { background: rgba(34, 28, 22, 0.94); }
 body.theme-evening .print-preview-scroll { background: #191512; }
 
+/* Keep Print Preview crisp daylight white even if Evening mode is active */
+.print-preview-scroll .leaf,
+body.theme-evening .print-preview-scroll .leaf {
+  --ink: #000000;
+  --ink-body: #171717;
+  --ink-soft: #595248;
+  --gold: #796631;
+  --gold-dark: #5e4f24;
+  --paper: #ffffff;
+  --paper-shade: #fcfaf7;
+  --paper-header: #faf6ee;
+  --banner: #f6f2eb;
+  --wash-peach: #ebb39a;
+  --wash-peach-soft: #f3cbb6;
+  --wash-sand: #f0dfcb;
+  --wash-almond: #ead2b8;
+  --line: rgba(0, 0, 0, 0.26);
+  --desk: #efe7dc;
+  --answer-ink: var(--ink-choice, #171717);
+  color: var(--ink);
+  background: #ffffff;
+}
+body.theme-evening .print-preview-scroll .cover-frame {
+  background: rgba(255, 255, 255, 0.32);
+}
+body.theme-evening .print-preview-scroll .cover-board.has-cover-img .cover-frame {
+  background: rgba(255, 252, 246, 0.72);
+}
+body.theme-evening .print-preview-scroll .folio {
+  background: transparent;
+  border-top-color: transparent;
+}
+body.theme-evening .print-preview-scroll .moodline input {
+  border-bottom-color: #000000;
+}
+
 /* Keep printed/PDF output crisp daylight white even if Evening mode is active */
 @media print {
-  body.theme-evening {
+  body.theme-evening,
+  body.theme-evening.is-immersive {
     --ink: #000000 !important;
     --ink-body: #171717 !important;
     --ink-soft: #595248 !important;
     --gold: #796631 !important;
+    --gold-dark: #5e4f24 !important;
     --paper: #ffffff !important;
     --paper-shade: #fcfaf7 !important;
+    --paper-header: #faf6ee !important;
     --banner: #f6f2eb !important;
+    --wash-peach: #ebb39a !important;
+    --wash-peach-soft: #f3cbb6 !important;
+    --wash-sand: #f0dfcb !important;
+    --wash-almond: #ead2b8 !important;
     --line: rgba(0, 0, 0, 0.26) !important;
+    --desk: #efe7dc !important;
+    --answer-ink: var(--ink-choice, #171717) !important;
     background: #ffffff !important;
+    background-image: none !important;
+  }
+  body.theme-evening .cover-frame {
+    background: rgba(255, 255, 255, 0.32) !important;
+  }
+  body.theme-evening .cover-board.has-cover-img .cover-frame {
+    background: rgba(255, 252, 246, 0.72) !important;
+  }
+  body.theme-evening .folio {
+    background: transparent !important;
+    border-top-color: transparent !important;
+  }
+  body.theme-evening .moodline input {
+    border-bottom-color: #000000 !important;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .book-shell {
+    transition: none !important;
   }
 }
 

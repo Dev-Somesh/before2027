@@ -3,30 +3,32 @@
 /* ---------- Realistic Paper Page-Turn Sound (Web Audio API) ---------- */
 
 let lastFlipSoundAt = 0;
+let localAudioCtx = null;
+let cachedPaperBuffer = null;
+let cachedSampleRate = 0;
+
+function isSoundEnabled() {
+  return typeof prefs !== "undefined" && Boolean(prefs && prefs.sound);
+}
 
 function ensureAudioCtx() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
-  if (!audioCtx) audioCtx = new AudioCtx();
-  return audioCtx;
+  if (!localAudioCtx) {
+    localAudioCtx = (typeof audioCtx !== "undefined" && audioCtx) ? audioCtx : new AudioCtx();
+  }
+  if (typeof audioCtx !== "undefined" && !audioCtx) {
+    try { audioCtx = localAudioCtx; } catch (_) {}
+  }
+  return localAudioCtx;
 }
 
-function unlockAudio() {
-  try {
-    const ctx = ensureAudioCtx();
-    if (ctx && ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
-    }
-  } catch (_) {}
-}
-
-function renderPaperTurn(ctx) {
-  const now = ctx.currentTime;
-  const duration = 0.42;
+function getPaperNoiseBuffer(ctx, duration) {
   const sampleRate = ctx.sampleRate;
+  if (cachedPaperBuffer && cachedSampleRate === sampleRate) {
+    return cachedPaperBuffer;
+  }
   const frameCount = Math.floor(sampleRate * duration);
-
-  // Normalized soft pink-white noise buffer for authentic paper grain
   const buffer = ctx.createBuffer(1, frameCount, sampleRate);
   const data = buffer.getChannelData(0);
   let b0 = 0, b1 = 0, b2 = 0, maxAbs = 0.001;
@@ -41,6 +43,26 @@ function renderPaperTurn(ctx) {
     if (abs > maxAbs) maxAbs = abs;
   }
   for (let i = 0; i < frameCount; i++) data[i] /= maxAbs;
+  cachedPaperBuffer = buffer;
+  cachedSampleRate = sampleRate;
+  return buffer;
+}
+
+function unlockAudio() {
+  try {
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function renderPaperTurn(ctx) {
+  const now = ctx.currentTime;
+  const duration = 0.42;
+
+  // Cached normalized soft pink-white noise buffer for authentic paper grain
+  const buffer = getPaperNoiseBuffer(ctx, duration);
 
   // Soft master limiter/gain so audio is clearly audible on laptop/phone speakers
   const master = ctx.createGain();
@@ -92,7 +114,7 @@ function renderPaperTurn(ctx) {
 }
 
 function playPageTurnSound() {
-  if (!prefs.sound) return;
+  if (!isSoundEnabled()) return;
   const nowMs = Date.now();
   if (nowMs - lastFlipSoundAt < 260) return;
   lastFlipSoundAt = nowMs;
@@ -100,7 +122,9 @@ function playPageTurnSound() {
     const ctx = ensureAudioCtx();
     if (!ctx) return;
     if (ctx.state === "suspended") {
-      ctx.resume().then(() => renderPaperTurn(ctx)).catch(() => {});
+      ctx.resume().then(() => {
+        if (isSoundEnabled()) renderPaperTurn(ctx);
+      }).catch(() => {});
     } else {
       renderPaperTurn(ctx);
     }
