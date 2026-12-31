@@ -74,7 +74,7 @@ before2027/
 │       ├── icon-512.png          # PWA home-screen icon (512x512)
 │       ├── apple-touch-icon.png  # iOS home-screen icon (180x180)
 │       ├── icon-512.jpg          # Source artwork (1024x1024)
-│       └── og-image.jpg          # Social preview card (16:9)
+│       └── og-image.jpg          # Social preview card (1200×630)
 ├── css/
 │   ├── theme.css                 # Palette tokens, base styles & Evening theme
 │   ├── book.css                  # StPageFlip layout, covers, leaves & ruled paper
